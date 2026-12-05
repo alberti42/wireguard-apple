@@ -231,23 +231,33 @@ extension AppDelegate {
 
     /* The repository of this fork, and the project it continues. */
     private static func aboutCredits() -> NSAttributedString {
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .center
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
-            .foregroundColor: NSColor.secondaryLabelColor,
-            .paragraphStyle: paragraph
-        ]
-        func link(_ text: String, _ url: String) -> NSAttributedString {
-            var linkAttributes = attributes
-            linkAttributes[.link] = URL(string: url)
-            return NSAttributedString(string: text, attributes: linkAttributes)
+        func attributes(spacingAfter: CGFloat) -> [NSAttributedString.Key: Any] {
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.alignment = .center
+            paragraph.paragraphSpacing = spacingAfter
+            return [
+                .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+                .foregroundColor: NSColor.secondaryLabelColor,
+                .paragraphStyle: paragraph
+            ]
         }
+        func text(_ string: String, _ attributes: [NSAttributedString.Key: Any], link url: String? = nil) -> NSAttributedString {
+            var attributes = attributes
+            if let url = url {
+                attributes[.link] = URL(string: url)
+            }
+            return NSAttributedString(string: string, attributes: attributes)
+        }
+        // The repository link, then 6 points of space, then the origin on two lines.
+        let first = attributes(spacingAfter: 6)
+        let second = attributes(spacingAfter: 0)
         let credits = NSMutableAttributedString()
-        credits.append(link("github.com/alberti42/wireguard-apple", "https://github.com/alberti42/wireguard-apple"))
-        credits.append(NSAttributedString(string: "\nA continuation of ", attributes: attributes))
-        credits.append(link("WireGuard for macOS", "https://git.zx2c4.com/wireguard-apple"))
-        credits.append(NSAttributedString(string: ", not affiliated with the WireGuard project.", attributes: attributes))
+        credits.append(text("github.com/alberti42/wireguard-apple", first, link: "https://github.com/alberti42/wireguard-apple"))
+        credits.append(text("\n", first))
+        credits.append(text("A continuation of ", second))
+        credits.append(text("WireGuard for macOS", second, link: "https://git.zx2c4.com/wireguard-apple"))
+        // U+2028 breaks the line inside the paragraph, without paragraph spacing.
+        credits.append(text(",\u{2028}not affiliated with the WireGuard project.", second))
         return credits
     }
 }
