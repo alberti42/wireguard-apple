@@ -1,44 +1,23 @@
 ---
 name: Review
-about: Report an independent review of a release's source code
+about: Link an independent review of a release's source code, kept in your own gist
 title: "Review: "
 labels: review
 ---
 
 <!--
-Thank you for reviewing the code. Independent reviews let people trust what
-they download.
+Thank you for reviewing the code. Write your review in a gist of your own,
+starting from docs/review-template.md:
+https://github.com/alberti42/wireguard-apple/blob/main/docs/review-template.md
+Your gist is the authoritative copy: the owner of this repository can edit
+issues, but not your gist. The README lists the reviews with links to the gists.
 
 If you found a vulnerability, do not report it here: use the Security tab of
-this repository, "Report a vulnerability" (see SECURITY.md). You can open this
-issue afterwards, without the details.
+this repository, "Report a vulnerability" (see SECURITY.md).
 -->
 
-**Release or commit reviewed**
-<!-- The tag, e.g. v2.0.0-beta.4, and its full commit hash (git rev-parse v2.0.0-beta.4).
-     The commit identifies the source; the release's attestation links the download to it. -->
+**My review (gist):**
 
-**What I reviewed**
-<!-- Files, directories or features, e.g. Sources/WireGuardKitGo/routebind_darwin.go,
-     the system extension, Scripts/sign-developer-id.sh, the release workflows. -->
+**Release and full commit hash reviewed:**
 
-**How I reviewed it**
-<!-- e.g. read the code, built it locally, compared my build with the release,
-     ran it with a particular setup. -->
-
-**What I found**
-<!-- Problems, questions, or "nothing to report". -->
-
-**My review**
-<!-- A link to your review in a gist of your own (https://gist.github.com), with
-     the commit you reviewed. The owner of this repository can edit issues, but
-     not your gist, so your gist is the authoritative copy. The README lists the
-     reviews with links to the gists. -->
-
-**The release download**
-<!-- Optional. Did the SHA-256 of WireGuard-Fork.zip match the digest on the
-     release page, and did `gh attestation verify WireGuard-Fork.zip --repo
-     alberti42/wireguard-apple` succeed? -->
-
-**About me**
-<!-- Optional: your background, and any relation to this project. -->
+**Result in one line:**

@@ -38,7 +38,7 @@ The [Verify Published Release](https://github.com/alberti42/wireguard-apple/acti
 
 ## Reviewing the code
 
-Independent reviews of the source let people trust what they download. If you review a release, publish your review in a gist of your own, naming the full commit hash you reviewed, and link it in an issue with the [Review template](https://github.com/alberti42/wireguard-apple/issues/new?template=review.md). The checks above tie a download to the commit you reviewed. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) explains, not in a review.
+Independent reviews of the source let people trust what they download. If you review a release, write your review in a gist of your own, starting from [docs/review-template.md](docs/review-template.md), with the full commit hash you reviewed, and link it in an issue with the [Review template](https://github.com/alberti42/wireguard-apple/issues/new?template=review.md). The checks above tie a download to the commit you reviewed. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) explains, not in a review.
 
 ### Independent reviews
 
