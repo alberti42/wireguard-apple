@@ -37,8 +37,10 @@ jobs:
       - name: Download the latest release
         id: rel
         run: |
-          # Without a tag, gh picks the latest release: not a draft, not a pre-release.
-          TAG=$(gh release view --repo "$REPO" --json tagName -q .tagName)
+          # The latest published release, pre-releases included: all releases
+          # are pre-releases while the name of the project is not defined.
+          TAG=$(gh release list --repo "$REPO" --exclude-drafts --limit 1 --json tagName -q '.[0].tagName')
+          if [[ -z "$TAG" ]]; then echo "::error::No published release"; exit 1; fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           gh release download "$TAG" --repo "$REPO" --pattern "$ZIP"
           shasum -a 256 "$ZIP"

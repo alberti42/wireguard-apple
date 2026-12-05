@@ -1,5 +1,7 @@
 # WireGuard Fork for macOS
 
+[![notarized download](https://img.shields.io/github/actions/workflow/status/alberti42/wireguard-apple/verify-release.yml?branch=main&label=notarized%20download&logo=apple)](https://github.com/alberti42/wireguard-apple/actions/workflows/verify-release.yml)
+
 This is a fork of [WireGuard for iOS and macOS](https://git.zx2c4.com/wireguard-apple), continued for macOS from upstream version 1.0.16 (tag `1.0.16-27`, 2023-02-15), the last upstream commit. It is not affiliated with or endorsed by the WireGuard project. WireGuard is a registered trademark of Jason A. Donenfeld.
 
 ## Releases are betas
@@ -7,6 +9,30 @@ This is a fork of [WireGuard for iOS and macOS](https://git.zx2c4.com/wireguard-
 All releases are pre-releases (`vX.Y.Z-beta.N`) while the name of the project is not defined yet. The name may change before the first release.
 
 Download the ZIP from the [releases](https://github.com/alberti42/wireguard-apple/releases), unpack it and move `WireGuard Fork.app` to /Applications. The app is signed with Developer ID and notarized.
+
+## Verifying a download
+
+A VPN app handles your private keys and your traffic, so check that the app you downloaded is the one built from this repository's source. Every release ZIP is built by GitHub Actions ([`draft-release.yml`](.github/workflows/draft-release.yml)) from a tagged commit, and GitHub records a signed build provenance attestation for it: a statement that this file, identified by its SHA-256, was built by that workflow from that commit. GitHub signs the attestation, not the maintainer, so the workflow file and the source at that commit, both public, are what produced your download.
+
+1. Check the attestation, with the [GitHub CLI](https://cli.github.com) (`brew install gh`). Replace the tag with the one you downloaded:
+
+   ```sh
+   gh attestation verify WireGuard-Fork.zip --repo alberti42/wireguard-apple \
+     --signer-workflow alberti42/wireguard-apple/.github/workflows/draft-release.yml \
+     --source-ref refs/tags/v2.0.0-beta.1
+   ```
+
+   It fails unless the ZIP was built by that workflow from that tag. With `--format json`, it prints the commit (`sourceRepositoryDigest`) and the workflow run (`runInvocationURI`); the source of that commit is the source of your download.
+
+2. Check the signature and the notarization, after unpacking:
+
+   ```sh
+   codesign --verify --deep --strict "WireGuard Fork.app"
+   codesign -dv "WireGuard Fork.app" 2>&1 | grep TeamIdentifier      # TeamIdentifier=9V3X7C8VCK
+   spctl --assess --type execute --verbose=4 "WireGuard Fork.app"    # source=Notarized Developer ID
+   ```
+
+The [Verify Published Release](https://github.com/alberti42/wireguard-apple/actions/workflows/verify-release.yml) workflow runs the same checks on the latest published release every week; the badge above shows its result.
 
 ## What the fork changes
 
