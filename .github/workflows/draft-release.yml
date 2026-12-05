@@ -1,0 +1,230 @@
+name: Build, Notarize and Draft Release
+
+# Triggered when a tag vX.Y.Z or vX.Y.Z-beta.N is pushed (created by
+# bin/bump_version.sh). A -beta.N tag creates a draft pre-release.
+# The release stays a draft until it is published by hand, after testing.
+# Pipeline:
+#   1. Build the universal app (arm64 + x86_64) without signing
+#   2. Embed the Developer ID provisioning profiles and sign with the
+#      Developer ID Application certificate (Scripts/sign-developer-id.sh)
+#   3. Notarize with Apple and staple the ticket
+#   4. Attest build provenance for the ZIP (verifiable with gh attestation verify)
+#   5. Create a draft GitHub release with the ZIP attached
+#
+# The secrets belong to the environment "release". The five of the certificate
+# and of notarization are set with set_secrets.sh (see the note "Setting up
+# GitHub secrets for Apple Notarization of released apps"); the two profiles
+# are PROVISIONING_PROFILE_APP and PROVISIONING_PROFILE_EXTENSION, base64.
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+'
+
+env:
+  APP_ID_MACOS: io.alberti42.wireguard.macos
+  ZIP: WireGuard-Fork.zip
+
+jobs:
+  release:
+    runs-on: macos-26
+    environment: release
+    permissions:
+      contents: write           # create the release
+      id-token: write           # actions/attest requests a Sigstore certificate
+      attestations: write       # actions/attest stores the attestation
+      artifact-metadata: write  # actions/attest creates the artifact storage record
+
+    steps:
+      # ── Checkout ──────────────────────────────────────────────────────────────
+      - name: Checkout (full history + tags)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # ── Version info ──────────────────────────────────────────────────────────
+      - name: Extract version info
+        id: ver
+        run: |
+          TAG="${GITHUB_REF_NAME}"                     # e.g. v2.0.0 or v2.0.0-beta.1
+          SHORT="${TAG#v}"                             # e.g. 2.0.0 or 2.0.0-beta.1
+          BASE="${SHORT%%-*}"                          # e.g. 2.0.0
+          if [[ "$SHORT" == *-* ]]; then PRERELEASE=true; else PRERELEASE=false; fi
+          # bin/bump_version.sh sets both in Version.xcconfig.
+          XCCONFIG=Sources/WireGuardApp/Config/Version.xcconfig
+          NAME=$(sed -n 's/^VERSION_NAME[[:space:]]*=[[:space:]]*//p' "$XCCONFIG" | tr -d '[:space:]')
+          BUILD=$(sed -n 's/^VERSION_ID[[:space:]]*=[[:space:]]*//p' "$XCCONFIG" | tr -d '[:space:]')
+          if [[ "$NAME" != "$BASE" ]]; then
+            echo "::error::Tag $TAG does not match VERSION_NAME = $NAME in $XCCONFIG"
+            exit 1
+          fi
+          echo "tag=$TAG"     >> "$GITHUB_OUTPUT"
+          echo "short=$SHORT" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "Version ${SHORT}, build ${BUILD}"
+
+      # ── Code-signing certificate and profiles ─────────────────────────────────
+      - name: Import Developer ID certificate into temporary keychain
+        env:
+          P12_BASE64:   ${{ secrets.DEVELOPER_ID_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+        run: |
+          KC="$RUNNER_TEMP/build.keychain-db"
+          KC_PASS="ci-keychain"   # ephemeral, only lives for this job
+          security create-keychain -p "$KC_PASS" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"    # 6-hour timeout
+          security unlock-keychain -p "$KC_PASS" "$KC"
+
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" \
+            -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/cert.p12"
+
+          security list-keychain -d user -s "$KC"
+          # Allow codesign to use the key without a passphrase prompt.
+          security set-key-partition-list \
+            -S "apple-tool:,apple:,codesign:" -s -k "$KC_PASS" "$KC"
+
+      - name: Decode provisioning profiles
+        env:
+          APP_PROFILE: ${{ secrets.PROVISIONING_PROFILE_APP }}
+          EXT_PROFILE: ${{ secrets.PROVISIONING_PROFILE_EXTENSION }}
+        run: |
+          echo "$APP_PROFILE" | base64 --decode > "$RUNNER_TEMP/app.provisionprofile"
+          echo "$EXT_PROFILE" | base64 --decode > "$RUNNER_TEMP/extension.provisionprofile"
+
+      - name: Create Developer.xcconfig
+        env:
+          TEAM_ID: ${{ secrets.NOTARIZATION_TEAM_ID }}
+        run: |
+          {
+            echo "DEVELOPMENT_TEAM = $TEAM_ID"
+            echo "APP_ID_IOS = $APP_ID_MACOS.ios"
+            echo "APP_ID_MACOS = $APP_ID_MACOS"
+          } > Sources/WireGuardApp/Config/Developer.xcconfig
+
+      # ── Build ─────────────────────────────────────────────────────────────────
+      # The Go bridge (Sources/WireGuardKitGo) is built by the Xcode project.
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Install xcpretty
+        run: gem install xcpretty --no-document
+
+      - name: Build universal app without signing
+        id: app
+        run: |
+          # pipefail: a failed build is not masked by xcpretty's exit code.
+          set -o pipefail
+          xcrun xcodebuild \
+            -project WireGuard.xcodeproj \
+            -scheme  WireGuardmacOS \
+            -configuration Release \
+            -derivedDataPath build-dist \
+            ARCHS="arm64 x86_64" \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build \
+            2>&1 | xcpretty
+          APP="build-dist/Build/Products/Release/WireGuard.app"
+          test -d "$APP"
+          echo "path=$APP" >> "$GITHUB_OUTPUT"
+
+      # ── Sign ──────────────────────────────────────────────────────────────────
+      - name: Sign with Developer ID
+        env:
+          TEAM_ID: ${{ secrets.NOTARIZATION_TEAM_ID }}
+        run: |
+          Scripts/sign-developer-id.sh "${{ steps.app.outputs.path }}" \
+            "Developer ID Application: Andrea Alberti ($TEAM_ID)" \
+            "$RUNNER_TEMP/app.provisionprofile" \
+            "$RUNNER_TEMP/extension.provisionprofile"
+
+      # ── Notarize ──────────────────────────────────────────────────────────────
+      - name: Notarize with Apple and staple ticket
+        env:
+          APPLE_ID: ${{ secrets.NOTARIZATION_APPLE_ID }}
+          TEAM_ID:  ${{ secrets.NOTARIZATION_TEAM_ID }}
+          APP_PASS: ${{ secrets.NOTARIZATION_PASSWORD }}
+        run: |
+          APP="${{ steps.app.outputs.path }}"
+          # The app is renamed in the ZIP, so that it does not take the place
+          # of the App Store's WireGuard.app in /Applications.
+          STAGE="$RUNNER_TEMP/stage"
+          mkdir -p "$STAGE"
+          ditto "$APP" "$STAGE/WireGuard Fork.app"
+          APP="$STAGE/WireGuard Fork.app"
+
+          ditto -c -k --keepParent "$APP" "$ZIP"
+          xcrun notarytool submit "$ZIP" \
+            --apple-id "$APPLE_ID" \
+            --team-id  "$TEAM_ID" \
+            --password "$APP_PASS" \
+            --wait
+
+          xcrun stapler staple "$APP"
+          spctl --assess --type execute --verbose=4 "$APP"
+
+          # Re-zip with the stapled ticket in place
+          rm "$ZIP"
+          ditto -c -k --keepParent "$APP" "$ZIP"
+
+      # ── Build provenance ──────────────────────────────────────────────────────
+      # To verify a downloaded ZIP:
+      #   gh attestation verify WireGuard-Fork.zip --repo alberti42/wireguard-apple
+      - name: Attest build provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ env.ZIP }}
+
+      # ── Draft release ─────────────────────────────────────────────────────────
+      - name: Resolve previous tag
+        id: prev
+        run: |
+          CURR="${GITHUB_REF_NAME}"
+          # versionsort.suffix sorts v2.0.0-beta.1 before v2.0.0. A release compares
+          # against the previous release, so its notes cover its pre-releases too;
+          # a pre-release compares against the previous tag of either kind.
+          TAGS=$(git -c versionsort.suffix=-beta tag --list 'v*' --sort=-v:refname)
+          if [[ "$CURR" != *-* ]]; then TAGS=$(echo "$TAGS" | grep -v -e '-' || true); fi
+          PREV=$(echo "$TAGS" | awk -v c="$CURR" 'found {print; exit} $0 == c {found=1}')
+          # The first release compares against the upstream version the fork starts from.
+          echo "tag=${PREV:-1.0.16-27}" >> "$GITHUB_OUTPUT"
+
+      - name: Build release notes
+        env:
+          PREV_TAG: ${{ steps.prev.outputs.tag }}
+          CURR_TAG: ${{ steps.ver.outputs.tag }}
+          REPO:     ${{ github.repository }}
+        run: |
+          COMMITS=$(git log "${PREV_TAG}..HEAD" --oneline --no-merges \
+            | sed "s|^\([0-9a-f]*\) |- [\1](https://github.com/${REPO}/commit/\1) |")
+          # The draft starts with this version's CHANGELOG.md section; a pre-release
+          # uses [Unreleased], where its changes stay until the release.
+          SHORT="${CURR_TAG#v}"
+          if [[ "$SHORT" == *-* ]]; then SECTION=Unreleased; else SECTION="$SHORT"; fi
+          ENTRY=$(python3 bin/changelog.py section "$SECTION" || true)
+          {
+            if [[ -n "$ENTRY" ]]; then printf '%s\n\n' "$ENTRY"; fi
+            printf '## Commits since %s\n\n' "${PREV_TAG}"
+            printf '%s\n\n' "${COMMITS:-_No commits listed._}"
+            printf '**Full diff:** https://github.com/%s/compare/%s...%s\n' "$REPO" "$PREV_TAG" "$CURR_TAG"
+          } > "$RUNNER_TEMP/notes.md"
+
+      - name: Create draft GitHub release
+        env:
+          GH_TOKEN:   ${{ github.token }}
+          TAG:        ${{ steps.ver.outputs.tag }}
+          PRERELEASE: ${{ steps.ver.outputs.prerelease }}
+        run: |
+          PRERELEASE_FLAG=()
+          [[ "$PRERELEASE" == true ]] && PRERELEASE_FLAG=(--prerelease)
+          gh release create "$TAG" \
+            --draft "${PRERELEASE_FLAG[@]}" \
+            --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            "$ZIP"
