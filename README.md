@@ -56,6 +56,46 @@ Each review is kept by its author, in their own gist.
 
 The changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
+## Next to NordVPN or another VPN: split tunnel and split DNS
+
+A tunnel to your organization can run next to a VPN that carries all other traffic, such as NordVPN. The tunnel then carries only the organization's networks and the DNS queries for its domains.
+
+1. **Routes:** in `AllowedIPs`, list only the organization's networks, including its DNS servers, instead of `0.0.0.0/0, ::/0`. macOS sends each packet along the most specific matching route, so these networks go into the tunnel and everything else follows the other VPN's default route.
+2. **DNS:** list the organization's domains after its DNS servers, then switch on **Split DNS** for the tunnel (Edit). macOS then sends only queries for names under these domains to the tunnel's DNS servers. Without Split DNS, all queries go to the tunnel's servers.
+3. **MTU:** set the tunnel's MTU at least 80 bytes (WireGuard's overhead) below the other VPN's, e.g. 1340 inside NordVPN's NordLynx (1420). A tunnel nested in this one needs another 80 bytes less, e.g. 1260.
+4. Connect the other VPN first, then activate the tunnel.
+
+```
+[Interface]
+PrivateKey = …
+Address = 192.0.2.15/24
+DNS = 192.0.2.1, corp.example.com
+MTU = 1340
+
+[Peer]
+PublicKey = …
+AllowedIPs = 192.0.2.0/24, 198.51.100.0/24
+Endpoint = vpn.example.com:51820
+```
+
+### VPNs with a firewall, such as NordVPN
+
+NordVPN's firewall blocks all traffic except through its own tunnel, and allows DNS only through it. The tunnel then completes its handshake, but everything it carries is dropped, DNS included. An exception in NordVPN's firewall fixes this. NordVPN's ruleset evaluates the anchors under `main/` first (`sudo pfctl -sr` shows `anchor "main/*"`), so rules loaded there pass before NordVPN blocks. Match the tunnel's address and the organization's networks, since the tunnel's interface number changes at every connect:
+
+```
+# wireguard-fork-pf.conf: your tunnel address, and the networks behind the tunnel
+pass out quick inet from 192.0.2.15 to { 192.0.2.0/24, 198.51.100.0/24 } keep state
+pass in  quick inet from { 192.0.2.0/24, 198.51.100.0/24 } to 192.0.2.15 keep state
+```
+
+```
+sudo pfctl -a main/wireguard-fork -f wireguard-fork-pf.conf   # load
+sudo pfctl -a main/wireguard-fork -sr                         # show
+sudo pfctl -a main/wireguard-fork -F rules                    # remove
+```
+
+The rules cover only traffic between the tunnel and those networks; NordVPN's protection of everything else stays. They survive a reconnect of NordVPN (tested on 2026-12-05), but not a restart of the Mac: load them again after it. A TCP connection opened before the rules were loaded stays blocked; open it again. For a tunnel nested in this one, add the same two rules for its address and networks. Another VPN with a firewall may use other anchors: look at `sudo pfctl -sr` while it is connected.
+
 ## Comparison with other macOS clients
 
 How each client handles the two setups this fork was made for: a WireGuard tunnel inside another VPN, and several tunnels at the same time. Tested on macOS 27.2.1 on 2026-12-05, with eduVPN as the other VPN.
