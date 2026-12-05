@@ -56,6 +56,34 @@ Each review is kept by its author, in their own gist.
 
 The changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
+## Comparison with other macOS clients
+
+How each client handles the two setups this fork was made for: a WireGuard tunnel inside another VPN, and several tunnels at the same time. Tested on macOS 27.2.1 on 2026-12-05, with eduVPN as the other VPN.
+
+| Client | Tunnel inside another VPN | Several tunnels at once |
+|---|---|---|
+| WireGuard Fork | yes | yes |
+| WireGuard (App Store) | no | no |
+| Passepartout | no | no |
+| WireGuide | not yet tested | not yet tested |
+| LockPlus | not yet tested | not yet tested |
+
+### WireGuard (App Store)
+
+Version 1.0.16 (27), the official app. With eduVPN connected, the routing table sent the WireGuard server's address into eduVPN's tunnel, but the app's packets left through Wi-Fi (`en0`), past eduVPN: 1480 bytes sent, 0 received, and the handshake never completed. Activating a tunnel deactivates the active one; pull request #63, included in this fork, removes that rule on macOS.
+
+### Passepartout
+
+[Passepartout](https://github.com/partout-io/passepartout) 3.12.9 (4204), from its GitHub release (free features), with its tunnel in a system extension. Only one profile is active at a time: activating one disconnects the other. With eduVPN connected, its packets left through Wi-Fi (`en0`), past eduVPN: 296 bytes sent, 0 received.
+
+### WireGuide
+
+[WireGuide](https://github.com/korjwl1/wireguide). Not yet tested. According to its README, it runs `wireguard-go` in a root helper, as `wg-quick` does, and works on macOS, Windows and Linux.
+
+### LockPlus
+
+[LockPlus](https://github.com/steiale/lockplus). Not yet tested. According to its README, it runs WireGuard and OpenVPN tunnels in a system extension, with a kill switch enforced by macOS.
+
 ## Releasing
 
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), and CHANGELOG.md follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
