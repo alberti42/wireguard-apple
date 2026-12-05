@@ -23,7 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The extension runs as root and cannot read the login keychain. The app keeps each configuration in the keychain as before and passes it to the extension when it starts the tunnel. The extension keeps a copy, readable only by root, for starts that do not come from the app.
 - The extension writes its log to /Library/Logs/io.alberti42.wireguard.macos/. The log window shows it together with the app's log, and Save writes both.
 - The menu lists up to 30 tunnels before it moves them to a submenu, instead of 10 ([#62](https://github.com/WireGuard/wireguard-apple/pull/62), by kyranjamie).
-- The menu shows the first 3 allowed IPs of a tunnel, so that it does not grow wide ([#20](https://github.com/WireGuard/wireguard-apple/pull/20), by rickythefox).
+- The menu shows the first 3 allowed IPs of a tunnel, followed by "…" if there are more, so that it does not grow wide ([#20](https://github.com/WireGuard/wireguard-apple/pull/20), by rickythefox).
 - Italian strings updated ([#45](https://github.com/WireGuard/wireguard-apple/pull/45), by eshiol); Russian typos fixed ([#5](https://github.com/WireGuard/wireguard-apple/pull/5), by r3code).
 
 ### Fixed

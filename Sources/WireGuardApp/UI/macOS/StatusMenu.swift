@@ -119,7 +119,12 @@ class StatusMenu: NSMenu {
             networksMenuItem.title = ""
             networksMenuItem.isHidden = true
         } else {
-            let allowedIPs = tunnel.tunnelConfiguration?.peers.flatMap { $0.allowedIPs }.map { $0.stringRepresentation }.prefix(3).joined(separator: ", ") ?? ""
+            // At most 3 allowed IPs, so that the menu does not grow wide; "…" marks that there are more.
+            let allAllowedIPs = tunnel.tunnelConfiguration?.peers.flatMap { $0.allowedIPs }.map { $0.stringRepresentation } ?? []
+            var allowedIPs = allAllowedIPs.prefix(3).joined(separator: ", ")
+            if allAllowedIPs.count > 3 {
+                allowedIPs += ", …"
+            }
             if !allowedIPs.isEmpty {
                 networksMenuItem.title = tr(format: "macMenuNetworks (%@)", allowedIPs)
             } else {
