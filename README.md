@@ -36,6 +36,10 @@ A VPN app handles your private keys and your traffic, so check that the app you 
 
 The [Verify Published Release](https://github.com/alberti42/wireguard-apple/actions/workflows/verify-release.yml) workflow runs the same checks on the latest published release every week; the badge above shows its result.
 
+## Reviewing the code
+
+Independent reviews of the source let people trust what they download. If you review a release, open an issue with the [Review template](https://github.com/alberti42/wireguard-apple/issues/new?template=review.md) ("Review: …"): which release or commit, what you reviewed, how, and what you found. The checks above tie a download to the commit you reviewed. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) explains, not in a review issue.
+
 ## What the fork changes
 
 - **Tunnels inside another VPN.** The tunnel's UDP socket follows the routing table: before sending, the extension asks the kernel which interface the routing table chooses for the endpoint and binds the socket to that interface. A WireGuard server that is reachable only through another VPN, for example a full-tunnel eduVPN, then answers. Upstream's app sends the packets through the physical interface, past the other VPN.
