@@ -28,6 +28,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         Logger.configureGlobal(tagged: "APP", withFilePath: FileManager.logFileURL?.path)
         registerLoginItem(shouldLaunchAtLogin: true)
+        SystemExtensionActivator.shared.activate()
 
         var isLaunchedAtLogin = false
         if let appleEvent = NSAppleEventManager.shared().currentAppleEvent {

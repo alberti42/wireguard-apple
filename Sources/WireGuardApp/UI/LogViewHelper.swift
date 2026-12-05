@@ -4,8 +4,34 @@
 import Foundation
 
 public class LogViewHelper {
-    var log: OpaquePointer
-    var cursor: UInt32 = UINT32_MAX
+    /* One ring-buffer log file. On macOS the app reads two: its own, and the
+     * one the system extension writes as root, which it may only read. A file
+     * that does not exist yet is opened at a later fetch. */
+    class Source {
+        let path: String
+        let readOnly: Bool
+        var log: OpaquePointer?
+        var cursor: UInt32 = UINT32_MAX
+
+        init(path: String, readOnly: Bool) {
+            self.path = path
+            self.readOnly = readOnly
+            openIfNeeded()
+        }
+
+        func openIfNeeded() {
+            guard log == nil else { return }
+            log = readOnly ? open_log_readonly(path) : open_log(path)
+        }
+
+        deinit {
+            if let log = log {
+                close_log(log)
+            }
+        }
+    }
+
+    let sources: [Source]
     static let formatOptions: ISO8601DateFormatter.Options = [
         .withYear, .withMonth, .withDay, .withTime,
         .withDashSeparatorInDate, .withColonSeparatorInTime, .withSpaceBetweenDateAndTime,
@@ -15,6 +41,7 @@ public class LogViewHelper {
     struct LogEntry {
         let timestamp: String
         let message: String
+        var timeNs: UInt64 = 0
 
         func text() -> String {
             return timestamp + " " + message
@@ -25,32 +52,36 @@ public class LogViewHelper {
         var entries: [LogEntry] = []
     }
 
-    init?(logFilePath: String?) {
+    convenience init?(logFilePath: String?) {
         guard let logFilePath = logFilePath else { return nil }
-        guard let log = open_log(logFilePath) else { return nil }
-        self.log = log
+        self.init(logFilePaths: [logFilePath], readOnlyLogFilePaths: [])
+        if sources[0].log == nil { return nil }
     }
 
-    deinit {
-        close_log(self.log)
+    init(logFilePaths: [String], readOnlyLogFilePaths: [String]) {
+        sources = logFilePaths.map { Source(path: $0, readOnly: false) }
+            + readOnlyLogFilePaths.map { Source(path: $0, readOnly: true) }
     }
 
     func fetchLogEntriesSinceLastFetch(completion: @escaping ([LogViewHelper.LogEntry]) -> Void) {
-        var logEntries = LogEntries()
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else { return }
-            let newCursor = view_lines_from_cursor(self.log, self.cursor, &logEntries) { cStr, timestamp, ctx in
-                let message = cStr != nil ? String(cString: cStr!) : ""
-                let date = Date(timeIntervalSince1970: Double(timestamp) / 1000000000)
-                let dateString = ISO8601DateFormatter.string(from: date, timeZone: TimeZone.current, formatOptions: LogViewHelper.formatOptions)
-                if let logEntries = ctx?.bindMemory(to: LogEntries.self, capacity: 1) {
-                    logEntries.pointee.entries.append(LogEntry(timestamp: dateString, message: message))
+            var logEntries = LogEntries()
+            for source in self.sources {
+                source.openIfNeeded()
+                guard let log = source.log else { continue }
+                source.cursor = view_lines_from_cursor(log, source.cursor, &logEntries) { cStr, timestamp, ctx in
+                    let message = cStr != nil ? String(cString: cStr!) : ""
+                    let date = Date(timeIntervalSince1970: Double(timestamp) / 1000000000)
+                    let dateString = ISO8601DateFormatter.string(from: date, timeZone: TimeZone.current, formatOptions: LogViewHelper.formatOptions)
+                    if let logEntries = ctx?.bindMemory(to: LogEntries.self, capacity: 1) {
+                        logEntries.pointee.entries.append(LogEntry(timestamp: dateString, message: message, timeNs: timestamp))
+                    }
                 }
             }
-            DispatchQueue.main.async { [weak self] in
-                guard let self = self else { return }
-                self.cursor = newCursor
-                completion(logEntries.entries)
+            let entries = self.sources.count > 1 ? logEntries.entries.sorted { $0.timeNs < $1.timeNs } : logEntries.entries
+            DispatchQueue.main.async {
+                completion(entries)
             }
         }
     }

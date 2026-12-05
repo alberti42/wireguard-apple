@@ -4,6 +4,9 @@
 import Foundation
 import NetworkExtension
 import os
+#if os(macOS)
+import CryptoKit
+#endif
 
 class PacketTunnelProvider: NEPacketTunnelProvider {
 
@@ -15,14 +18,20 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
         let activationAttemptId = options?["activationAttemptId"] as? String
+        #if os(macOS)
+        FileManager.prepareExtensionSharedFolder()
+        #endif
         let errorNotifier = ErrorNotifier(activationAttemptId: activationAttemptId)
 
-        Logger.configureGlobal(tagged: "NET", withFilePath: FileManager.logFileURL?.path)
+        Logger.configureGlobal(tagged: "NET", withFilePath: FileManager.extensionLogFileURL?.path)
+        #if os(macOS)
+        FileManager.makeExtensionLogReadable()
+        #endif
 
         wg_log(.info, message: "Starting tunnel from the " + (activationAttemptId == nil ? "OS directly, rather than the app" : "app"))
 
         guard let tunnelProviderProtocol = self.protocolConfiguration as? NETunnelProviderProtocol,
-              let tunnelConfiguration = tunnelProviderProtocol.asTunnelConfiguration() else {
+              let tunnelConfiguration = Self.tunnelConfiguration(from: tunnelProviderProtocol, options: options) else {
             errorNotifier.notify(PacketTunnelProviderError.savedProtocolConfigurationIsInvalid)
             completionHandler(PacketTunnelProviderError.savedProtocolConfigurationIsInvalid)
             return
@@ -104,6 +113,47 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             completionHandler(nil)
         }
     }
+}
+
+extension PacketTunnelProvider {
+    /* On macOS the extension is a system extension running as root, and
+     * cannot read the user's login keychain, where the app keeps the
+     * configuration. The app passes the configuration in the start options
+     * instead. The extension keeps a copy in its own container, readable only
+     * by root, for starts that do not come from the app (System Settings,
+     * on-demand rules). On iOS the keychain is read as before. */
+    static func tunnelConfiguration(from proto: NETunnelProviderProtocol, options: [String: NSObject]?) -> TunnelConfiguration? {
+        #if os(macOS)
+        let cacheURL = configCacheURL(for: proto)
+        if let wgQuickConfig = options?["WgQuickConfig"] as? String {
+            if let cacheURL = cacheURL {
+                do {
+                    try FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+                    try Data(wgQuickConfig.utf8).write(to: cacheURL, options: .atomic)
+                    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: cacheURL.path)
+                } catch {
+                    wg_log(.error, message: "Unable to store the configuration cache: \(error.localizedDescription)")
+                }
+            }
+            return try? TunnelConfiguration(fromWgQuickConfig: wgQuickConfig)
+        }
+        if let cacheURL = cacheURL, let data = try? Data(contentsOf: cacheURL), let wgQuickConfig = String(data: data, encoding: .utf8) {
+            wg_log(.info, staticMessage: "Using the configuration cached at the last start from the app")
+            return try? TunnelConfiguration(fromWgQuickConfig: wgQuickConfig)
+        }
+        #endif
+        return proto.asTunnelConfiguration()
+    }
+
+    #if os(macOS)
+    /* One file per tunnel, named by a hash of the tunnel's keychain reference. */
+    private static func configCacheURL(for proto: NETunnelProviderProtocol) -> URL? {
+        guard let ref = proto.passwordReference,
+              let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        let name = SHA256.hash(data: ref).map { String(format: "%02x", $0) }.joined()
+        return base.appendingPathComponent("ConfigCache", isDirectory: true).appendingPathComponent(name + ".conf")
+    }
+    #endif
 }
 
 extension WireGuardLogLevel {

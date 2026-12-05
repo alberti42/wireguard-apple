@@ -84,7 +84,9 @@ class LogViewController: NSViewController {
     private var updateLogEntriesTimer: Timer?
 
     init() {
-        logViewHelper = LogViewHelper(logFilePath: FileManager.logFileURL?.path)
+        // The app's own log, and the log of the system extension, which runs as root.
+        logViewHelper = LogViewHelper(logFilePaths: [FileManager.logFileURL?.path].compactMap { $0 },
+                                      readOnlyLogFilePaths: [FileManager.extensionLogFileURL?.path].compactMap { $0 })
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -219,8 +221,10 @@ class LogViewController: NSViewController {
             guard response == .OK else { return }
             guard let destinationURL = savePanel.url else { return }
 
+            // Save the lines shown, which include those of the system extension.
+            let text = self?.logEntries.map { $0.text() + "\n" }.joined() ?? ""
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                let isWritten = Logger.global?.writeLog(to: destinationURL.path) ?? false
+                let isWritten = (try? text.write(to: destinationURL, atomically: true, encoding: .utf8)) != nil
                 guard isWritten else {
                     DispatchQueue.main.async { [weak self] in
                         ErrorPresenter.showErrorAlert(title: tr("alertUnableToWriteLogTitle"), message: tr("alertUnableToWriteLogMessage"), from: self)

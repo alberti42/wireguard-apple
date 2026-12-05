@@ -686,7 +686,14 @@ class TunnelContainer: NSObject {
             isAttemptingActivation = true
             let activationAttemptId = UUID().uuidString
             self.activationAttemptId = activationAttemptId
-            try (tunnelProvider.connection as? NETunnelProviderSession)?.startTunnel(options: ["activationAttemptId": activationAttemptId])
+            var options: [String: NSObject] = ["activationAttemptId": activationAttemptId as NSString]
+            #if os(macOS)
+            // The system extension runs as root and cannot read the login keychain.
+            if let wgQuickConfig = tunnelConfiguration?.asWgQuickConfig() {
+                options["WgQuickConfig"] = wgQuickConfig as NSString
+            }
+            #endif
+            try (tunnelProvider.connection as? NETunnelProviderSession)?.startTunnel(options: options)
             wg_log(.debug, staticMessage: "startActivation: Success")
             activationDelegate?.tunnelActivationAttemptSucceeded(tunnel: self)
         } catch let error {

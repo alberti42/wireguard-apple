@@ -14,7 +14,8 @@ class ErrorNotifier {
     func notify(_ error: PacketTunnelProviderError) {
         guard let activationAttemptId = activationAttemptId, let lastErrorFilePath = FileManager.networkExtensionLastErrorFileURL?.path else { return }
         let errorMessageData = "\(activationAttemptId)\n\(error)".data(using: .utf8)
-        FileManager.default.createFile(atPath: lastErrorFilePath, contents: errorMessageData, attributes: nil)
+        // On macOS the extension runs as root; 0644 lets the app read the file.
+        FileManager.default.createFile(atPath: lastErrorFilePath, contents: errorMessageData, attributes: [.posixPermissions: 0o644])
     }
 
     static func removeLastErrorFile() {

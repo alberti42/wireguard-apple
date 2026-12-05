@@ -31,8 +31,45 @@ extension FileManager {
         return sharedFolderURL?.appendingPathComponent("tunnel-log.bin")
     }
 
+    #if os(macOS)
+    /* The network extension is a system extension and runs as root, so its
+     * app group folder is not the app's. It writes its log and its last error
+     * to this folder instead, which the app reads through a sandbox exception. */
+    static var extensionSharedFolderURL: URL? {
+        guard let path = Bundle.main.object(forInfoDictionaryKey: "com.wireguard.macos.shared_log_dir") as? String else {
+            os_log("Cannot obtain shared log folder from bundle", log: OSLog.default, type: .error)
+            return nil
+        }
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    /* Called by the extension: creates the folder, readable by every user. */
+    static func prepareExtensionSharedFolder() {
+        guard let url = extensionSharedFolderURL else { return }
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+    }
+
+    /* Called by the extension once its log file exists, so that the app can read it. */
+    static func makeExtensionLogReadable() {
+        guard let url = extensionLogFileURL else { return }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+    }
+    #endif
+
+    static var extensionLogFileURL: URL? {
+        #if os(macOS)
+        return extensionSharedFolderURL?.appendingPathComponent("tunnel-log.bin")
+        #else
+        return logFileURL
+        #endif
+    }
+
     static var networkExtensionLastErrorFileURL: URL? {
+        #if os(macOS)
+        return extensionSharedFolderURL?.appendingPathComponent("last-error.txt")
+        #else
         return sharedFolderURL?.appendingPathComponent("last-error.txt")
+        #endif
     }
 
     static var loginHelperTimestampURL: URL? {

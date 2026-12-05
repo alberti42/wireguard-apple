@@ -139,6 +139,34 @@ uint32_t view_lines_from_cursor(const struct log *input_log, uint32_t cursor, vo
 	return cursor;
 }
 
+/* Opens an existing log for reading only, e.g. one written by another user. */
+struct log *open_log_readonly(const char *file_name)
+{
+	int fd;
+	struct log *log;
+	struct stat st;
+
+	fd = open(file_name, O_RDONLY);
+	if (fd < 0)
+		return NULL;
+	if (fstat(fd, &st) || st.st_size < (off_t)sizeof(*log))
+		goto err;
+	log = mmap(NULL, sizeof(*log), PROT_READ, MAP_SHARED, fd, 0);
+	if (log == MAP_FAILED)
+		goto err;
+	close(fd);
+
+	if (log->magic != MAGIC) {
+		munmap(log, sizeof(*log));
+		return NULL;
+	}
+	return log;
+
+err:
+	close(fd);
+	return NULL;
+}
+
 struct log *open_log(const char *file_name)
 {
 	int fd;
