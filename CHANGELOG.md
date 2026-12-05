@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The tunnel's UDP socket follows the routing table. Before sending, the extension asks the kernel which interface the routing table chooses for the endpoint and binds the socket to that interface. A tunnel can then run inside another VPN, for example a WireGuard server that is reachable only through a full-tunnel eduVPN. Without this, macOS sends the packets of a VPN extension through the physical interface, past the other VPN.
 - Releases are signed with Developer ID and notarized, built by GitHub Actions from a tag.
+- Several tunnels can be active at the same time. Activating a tunnel no longer deactivates the active one, and each tunnel attaches to its own utun device ([#63](https://github.com/WireGuard/wireguard-apple/pull/63), by cremenescu).
+- Split DNS, a per-tunnel option: the tunnel's DNS servers answer only for the tunnel's search domains, so that simultaneous tunnels do not compete for the system resolver ([#63](https://github.com/WireGuard/wireguard-apple/pull/63)).
+- Clicking the Dock icon opens the tunnel window ([#16](https://github.com/WireGuard/wireguard-apple/pull/16), by luckman212).
 
 ### Changed
 
@@ -17,5 +20,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The network extension is a system extension, which Apple requires for a VPN distributed outside the App Store. The app installs it at launch; allow it once in System Settings → General → Login Items & Extensions → Network Extensions. macOS installs it only from an app in /Applications.
 - The extension runs as root and cannot read the login keychain. The app keeps each configuration in the keychain as before and passes it to the extension when it starts the tunnel. The extension keeps a copy, readable only by root, for starts that do not come from the app.
 - The extension writes its log to /Library/Logs/io.alberti42.wireguard.macos/. The log window shows it together with the app's log, and Save writes both.
+- The menu lists up to 30 tunnels before it moves them to a submenu, instead of 10 ([#62](https://github.com/WireGuard/wireguard-apple/pull/62), by kyranjamie).
+- The menu shows the first 3 allowed IPs of a tunnel, so that it does not grow wide ([#20](https://github.com/WireGuard/wireguard-apple/pull/20), by rickythefox).
+- Italian strings updated ([#45](https://github.com/WireGuard/wireguard-apple/pull/45), by eshiol); Russian typos fixed ([#5](https://github.com/WireGuard/wireguard-apple/pull/5), by r3code).
+
+### Fixed
+
+- After a network change, the peer's endpoint is resolved again, instead of staying pinned to an address of the previous network ([#63](https://github.com/WireGuard/wireguard-apple/pull/63)).
+- Opening the editor of a tunnel whose configuration cannot be read no longer crashes the app ([#63](https://github.com/WireGuard/wireguard-apple/pull/63)).
+- An alert shown without a window brings the app to the front ([#63](https://github.com/WireGuard/wireguard-apple/pull/63)).
+- Deactivating a tunnel that is restarting no longer starts it again ([#63](https://github.com/WireGuard/wireguard-apple/pull/63)).
+- The app no longer forgets tunnels when macOS returns an error while it reloads them, which happened after OS upgrades ([#53](https://github.com/WireGuard/wireguard-apple/pull/53), by gtalusan).
+- The private key is generated outside `assert`, so that a build defining `NDEBUG` still generates it ([#55](https://github.com/WireGuard/wireguard-apple/pull/55), by robo5ive).
 
 [Unreleased]: https://github.com/alberti42/wireguard-apple/compare/1.0.16-27...HEAD
