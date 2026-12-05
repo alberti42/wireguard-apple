@@ -32,5 +32,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Deactivating a tunnel that is restarting no longer starts it again ([#63](https://github.com/WireGuard/wireguard-apple/pull/63)).
 - The app no longer forgets tunnels when macOS returns an error while it reloads them, which happened after OS upgrades ([#53](https://github.com/WireGuard/wireguard-apple/pull/53), by gtalusan).
 - The private key is generated outside `assert`, so that a build defining `NDEBUG` still generates it ([#55](https://github.com/WireGuard/wireguard-apple/pull/55), by robo5ive).
+- A tunnel no longer stays connected without carrying traffic after the extension leaked the device of an earlier session: each tunnel takes the utun device of its own session ([#65](https://github.com/WireGuard/wireguard-apple/pull/65), by Stephen Mason, combined with [#63](https://github.com/WireGuard/wireguard-apple/pull/63)).
+- When the extension fails to start a tunnel's backend, it closes the device instead of leaving it running ([#15](https://github.com/WireGuard/wireguard-apple/pull/15), by Andrea Marchesini).
+- The Edit button in the tunnel view shows its right and bottom borders ([#26](https://github.com/WireGuard/wireguard-apple/pull/26), by Sebastian Livoni).
 
 [Unreleased]: https://github.com/alberti42/wireguard-apple/compare/1.0.16-27...HEAD
