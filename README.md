@@ -1,3 +1,34 @@
+# WireGuard Fork for macOS
+
+This is a fork of [WireGuard for iOS and macOS](https://git.zx2c4.com/wireguard-apple), continued for macOS from upstream version 1.0.16 (tag `1.0.16-27`, 2023-02-15), the last upstream commit. It is not affiliated with or endorsed by the WireGuard project. WireGuard is a registered trademark of Jason A. Donenfeld.
+
+## Releases are betas
+
+All releases are pre-releases (`vX.Y.Z-beta.N`) while the name of the project is not defined yet. The name may change before the first release.
+
+Download the ZIP from the [releases](https://github.com/alberti42/wireguard-apple/releases), unpack it and move `WireGuard Fork.app` to /Applications. The app is signed with Developer ID and notarized.
+
+## What the fork changes
+
+- **Tunnels inside another VPN.** The tunnel's UDP socket follows the routing table: before sending, the extension asks the kernel which interface the routing table chooses for the endpoint and binds the socket to that interface. A WireGuard server that is reachable only through another VPN, for example a full-tunnel eduVPN, then answers. Upstream's app sends the packets through the physical interface, past the other VPN.
+- **System extension.** Apple allows a VPN distributed outside the App Store only as a system extension. The app installs it at launch; allow it once in System Settings → General → Login Items & Extensions → Network Extensions. macOS installs it only from an app in /Applications.
+- **Its own bundle ID**, `io.alberti42.wireguard.macos`. The app does not see the tunnels of the App Store's WireGuard: import them again. Do not activate the same tunnel in both apps at once.
+
+The changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## Releasing
+
+Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), and CHANGELOG.md follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
+
+1. Describe the changes under `[Unreleased]` in CHANGELOG.md.
+2. Run `bin/bump_version.sh v2.0.0-beta.1`. It sets the version and build number in `Sources/WireGuardApp/Config/Version.xcconfig`, commits and tags.
+3. Push the branch and the tag. `.github/workflows/draft-release.yml` builds the app, signs it with Developer ID (`Scripts/sign-developer-id.sh`), notarizes it and creates a draft release.
+4. Test the draft's ZIP, then publish the draft.
+
+---
+
+The rest of this file is upstream's README.
+
 # [WireGuard](https://www.wireguard.com/) for iOS and macOS
 
 This project contains an application for iOS and for macOS, as well as many components shared between the two of them. You may toggle between the two platforms by selecting the target from within Xcode.
