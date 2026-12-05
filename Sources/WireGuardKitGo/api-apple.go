@@ -25,7 +25,6 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/unix"
-	"golang.zx2c4.com/wireguard/conn"
 	"golang.zx2c4.com/wireguard/device"
 	"golang.zx2c4.com/wireguard/tun"
 )
@@ -106,8 +105,12 @@ func wgTurnOn(settings *C.char, tunFd int32) int32 {
 		unix.Close(dupTunFd)
 		return -1
 	}
-	logger.Verbosef("Attaching to interface")
-	dev := device.NewDevice(tun, conn.NewStdNetBind(), logger)
+	ownIfName, err := tun.Name()
+	if err != nil {
+		logger.Errorf("Unable to get tun interface name: %v", err)
+	}
+	logger.Verbosef("Attaching to interface %s", ownIfName)
+	dev := device.NewDevice(tun, NewRouteBind(ownIfName, logger), logger)
 
 	err = dev.IpcSet(C.GoString(settings))
 	if err != nil {
