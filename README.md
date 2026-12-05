@@ -6,7 +6,9 @@ This is a fork of [WireGuard for iOS and macOS](https://git.zx2c4.com/wireguard-
 
 ## Releases are betas
 
-All releases are pre-releases (`vX.Y.Z-beta.N`) while the name of the project is not defined yet. The name may change before the first release.
+All releases are betas (`vX.Y.Z-beta.N`) while the name of the project is not defined yet. The name may change before the first release. The betas are published as normal GitHub releases, so the newest one is shown as "Latest".
+
+On its second launch, the app asks whether it may check for updates automatically; if you agree, it checks once a week. **Check for Updates…** in its menu checks at any time. It verifies every update with the EdDSA key built into the app before installing it, and then asks macOS to replace the system extension.
 
 Download the ZIP from the [releases](https://github.com/alberti42/wireguard-apple/releases), unpack it and move `WireGuard Fork.app` to /Applications. The app is signed with Developer ID and notarized.
 
@@ -49,7 +51,7 @@ Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 1. Describe the changes under `[Unreleased]` in CHANGELOG.md.
 2. Run `bin/bump_version.sh v2.0.0-beta.1`. It sets the version and build number in `Sources/WireGuardApp/Config/Version.xcconfig`, commits and tags.
 3. Push the branch and the tag. `.github/workflows/draft-release.yml` builds the app, signs it with Developer ID (`Scripts/sign-developer-id.sh`), notarizes it and creates a draft release.
-4. Test the draft's ZIP, then publish the draft.
+4. Test the draft's ZIP, then publish the draft. `.github/workflows/publish-release.yml` then adds the release to the update feed `Releases/appcast.xml` and commits it to `main`; pull before the next commit.
 
 ---
 

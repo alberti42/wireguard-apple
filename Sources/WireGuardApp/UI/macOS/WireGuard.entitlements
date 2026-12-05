@@ -14,6 +14,13 @@
 	</array>
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+	<array>
+		<string>$(APP_ID_MACOS)-spks</string>
+		<string>$(APP_ID_MACOS)-spki</string>
+	</array>
 	<key>com.apple.developer.system-extension.install</key>
 	<true/>
 	<key>com.apple.security.temporary-exception.files.absolute-path.read-only</key>

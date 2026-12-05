@@ -1,0 +1,143 @@
+name: Publish Release (Update Appcast)
+
+# Triggered by the "released" event: "A release was published, or a
+# pre-release was changed to a release" (GitHub webhook docs). Drafts created
+# by draft-release.yml are normal releases, betas included, so publishing one
+# starts this workflow. It:
+#   1. Downloads WireGuard-Fork.zip from the release assets.
+#   2. Adds an item for it to the Sparkle appcast (Releases/appcast.xml), with
+#      the GitHub release asset as the download URL and the release notes.
+#   3. Commits only the updated appcast to main.
+#
+# Do not push to main while it runs: its push is then rejected, and the
+# appcast is not updated. Re-run the failed run with "gh run rerun".
+#
+# Secret of the environment "release":
+#   SPARKLE_ED_PRIVATE_KEY  base64 of the EdDSA private key in Sparkle's
+#                           key-file format (base64 of the 32-byte Ed25519
+#                           seed). The key is in 1Password, item
+#                           "WireGuard Fork", section "Sparkle".
+#
+# To run it by hand for a published release, on the tag (the environment
+# "release" accepts only tags v*):
+#   gh workflow run publish-release.yml --ref vX.Y.Z -f tag=vX.Y.Z
+
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to process (e.g. v2.0.0-beta.4)'
+        required: true
+
+env:
+  APP_ID_MACOS: io.alberti42.wireguard.macos
+  ZIP: WireGuard-Fork.zip
+
+jobs:
+  publish:
+    runs-on: macos-26
+    environment: release
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Extract version info
+        id: info
+        run: |
+          TAG="${{ github.event.release.tag_name || inputs.tag }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      # generate_appcast comes from the Sparkle version in Package.resolved, the
+      # one the app embeds. Xcode downloads it with the Sparkle package; the
+      # project needs Developer.xcconfig to be read.
+      - name: Fetch Sparkle tools
+        env:
+          TEAM_ID: ${{ secrets.NOTARIZATION_TEAM_ID }}
+        run: |
+          {
+            echo "DEVELOPMENT_TEAM = $TEAM_ID"
+            echo "APP_ID_IOS = $APP_ID_MACOS.ios"
+            echo "APP_ID_MACOS = $APP_ID_MACOS"
+          } > Sources/WireGuardApp/Config/Developer.xcconfig
+          xcrun xcodebuild -resolvePackageDependencies \
+            -project WireGuard.xcodeproj \
+            -scheme WireGuardmacOS \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/spm"
+          TOOL="$RUNNER_TEMP/spm/artifacts/sparkle/Sparkle/bin/generate_appcast"
+          test -x "$TOOL"
+          cp "$TOOL" "$RUNNER_TEMP/generate_appcast"
+          rm Sources/WireGuardApp/Config/Developer.xcconfig
+
+      - name: Download ZIP from release and place in Releases/
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG:      ${{ steps.info.outputs.tag }}
+        run: |
+          # generate_appcast uses this filename to build the enclosure URL:
+          # https://github.com/<repo>/releases/download/<tag>/WireGuard-Fork.zip
+          gh release download "$TAG" --pattern "$ZIP" --output "Releases/$ZIP"
+
+      - name: Update Sparkle appcast
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+          REPO: ${{ github.repository }}
+          TAG:  ${{ steps.info.outputs.tag }}
+        run: |
+          # Save the original appcast before generate_appcast modifies it
+          cp Releases/appcast.xml "$RUNNER_TEMP/original_appcast.xml"
+
+          # generate_appcast signs the ZIP without changing it, so the build
+          # provenance attestation from draft-release.yml stays valid.
+          echo "$SPARKLE_ED_PRIVATE_KEY" | base64 --decode | "$RUNNER_TEMP/generate_appcast" \
+            --ed-key-file - \
+            --download-url-prefix \
+              "https://github.com/${REPO}/releases/download/${TAG}/" \
+            --maximum-deltas 0 \
+            Releases/
+
+          # generate_appcast rewrites ALL entry URLs with the new prefix.
+          # Merge only the new <item> into the original appcast so old
+          # entries keep their original URLs.
+          python3 bin/merge_appcast_item.py \
+            Releases/appcast.xml \
+            "$RUNNER_TEMP/original_appcast.xml"
+          cp "$RUNNER_TEMP/original_appcast.xml" Releases/appcast.xml
+
+          # generate_appcast signs only archives whose app declares SUPublicEDKey,
+          # and Sparkle rejects an unsigned update. The first <enclosure> is the new item.
+          if ! grep -m1 '<enclosure ' Releases/appcast.xml | grep -q 'sparkle:edSignature='; then
+            echo "ERROR: the new appcast item has no sparkle:edSignature"
+            exit 1
+          fi
+
+          # Only the appcast is committed; the ZIP stays on GitHub Releases.
+          rm "Releases/$ZIP"
+
+      - name: Inject GitHub release notes into appcast
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG:      ${{ steps.info.outputs.tag }}
+        run: |
+          # The release description (Markdown) as edited in the GitHub draft
+          gh release view "$TAG" --json body --jq '.body' > "$RUNNER_TEMP/notes.md"
+          python3 bin/md_to_html.py "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/notes.html"
+          # Adds <description><![CDATA[…]]></description> to the newest <item>
+          python3 bin/inject_appcast_notes.py Releases/appcast.xml "$RUNNER_TEMP/notes.html"
+
+      - name: Commit and push changes to main
+        env:
+          TAG: ${{ steps.info.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Releases/appcast.xml
+          git commit -m "Release $TAG (automatic appcast update)"
+          git push origin main

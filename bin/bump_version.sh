@@ -11,8 +11,9 @@
 # What it does:
 #   1. Validates the version format (vX.Y.Z or vX.Y.Z-beta.N).
 #   2. Checks the working tree is clean and the tag does not exist.
-#   3. Sets VERSION_NAME (X.Y.Z without the -beta.N suffix) and increments
-#      VERSION_ID in Sources/WireGuardApp/Config/Version.xcconfig. macOS
+#   3. Sets VERSION_NAME (X.Y.Z or X.Y.Z-beta.N; the About window and the
+#      update feed show it) and increments VERSION_ID in
+#      Sources/WireGuardApp/Config/Version.xcconfig. macOS
 #      replaces an installed system extension only with one of another
 #      version, so every release and pre-release gets a new build number.
 #   4. For a release, moves the [Unreleased] entries of CHANGELOG.md under
@@ -55,10 +56,10 @@ NEW_BUILD=$(( LAST_BUILD + 1 ))
 
 echo "Bumping to ${VERSION} (build ${NEW_BUILD})..."
 sed -i '' \
-    -e "s/^VERSION_NAME[[:space:]]*=.*/VERSION_NAME = ${BASE}/" \
+    -e "s/^VERSION_NAME[[:space:]]*=.*/VERSION_NAME = ${SHORT}/" \
     -e "s/^VERSION_ID[[:space:]]*=.*/VERSION_ID = ${NEW_BUILD}/" \
     "$VERSION_XCCONFIG"
-grep -q "^VERSION_NAME = ${BASE}$" "$VERSION_XCCONFIG" && grep -q "^VERSION_ID = ${NEW_BUILD}$" "$VERSION_XCCONFIG" || {
+grep -q "^VERSION_NAME = ${SHORT}$" "$VERSION_XCCONFIG" && grep -q "^VERSION_ID = ${NEW_BUILD}$" "$VERSION_XCCONFIG" || {
     echo "Error: $VERSION_XCCONFIG was not updated."
     git checkout -- "$VERSION_XCCONFIG"
     exit 1
@@ -79,7 +80,7 @@ git tag --no-sign "$VERSION"
 
 echo ""
 echo "Done:"
-echo "  Version : ${VERSION}  (VERSION_NAME ${BASE})"
+echo "  Version : ${VERSION}  (VERSION_NAME ${SHORT})"
 echo "  Build   : ${NEW_BUILD}"
 echo ""
 echo "Push when ready:"

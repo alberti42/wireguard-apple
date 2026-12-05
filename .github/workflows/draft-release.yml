@@ -1,8 +1,11 @@
 name: Build, Notarize and Draft Release
 
 # Triggered when a tag vX.Y.Z or vX.Y.Z-beta.N is pushed (created by
-# bin/bump_version.sh). A -beta.N tag creates a draft pre-release.
-# The release stays a draft until it is published by hand, after testing.
+# bin/bump_version.sh). Both create a draft of a normal release, not a
+# GitHub pre-release: while the name of the project is not defined, the betas
+# are the releases, shown as "Latest" and offered by the update feed
+# (publish-release.yml). The release stays a draft until it is published by
+# hand, after testing.
 # Pipeline:
 #   1. Build the universal app (arm64 + x86_64) without signing
 #   2. Embed the Developer ID provisioning profiles and sign with the
@@ -52,20 +55,17 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"                     # e.g. v2.0.0 or v2.0.0-beta.1
           SHORT="${TAG#v}"                             # e.g. 2.0.0 or 2.0.0-beta.1
-          BASE="${SHORT%%-*}"                          # e.g. 2.0.0
-          if [[ "$SHORT" == *-* ]]; then PRERELEASE=true; else PRERELEASE=false; fi
           # bin/bump_version.sh sets both in Version.xcconfig.
           XCCONFIG=Sources/WireGuardApp/Config/Version.xcconfig
           NAME=$(sed -n 's/^VERSION_NAME[[:space:]]*=[[:space:]]*//p' "$XCCONFIG" | tr -d '[:space:]')
           BUILD=$(sed -n 's/^VERSION_ID[[:space:]]*=[[:space:]]*//p' "$XCCONFIG" | tr -d '[:space:]')
-          if [[ "$NAME" != "$BASE" ]]; then
+          if [[ "$NAME" != "$SHORT" ]]; then
             echo "::error::Tag $TAG does not match VERSION_NAME = $NAME in $XCCONFIG"
             exit 1
           fi
           echo "tag=$TAG"     >> "$GITHUB_OUTPUT"
           echo "short=$SHORT" >> "$GITHUB_OUTPUT"
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
-          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
           echo "Version ${SHORT}, build ${BUILD}"
 
       # ── Code-signing certificate and profiles ─────────────────────────────────
@@ -222,12 +222,9 @@ jobs:
         env:
           GH_TOKEN:   ${{ github.token }}
           TAG:        ${{ steps.ver.outputs.tag }}
-          PRERELEASE: ${{ steps.ver.outputs.prerelease }}
         run: |
-          PRERELEASE_FLAG=()
-          [[ "$PRERELEASE" == true ]] && PRERELEASE_FLAG=(--prerelease)
           gh release create "$TAG" \
-            --draft "${PRERELEASE_FLAG[@]}" \
+            --draft \
             --title "$TAG" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             "$ZIP"

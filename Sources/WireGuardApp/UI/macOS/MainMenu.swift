@@ -30,6 +30,7 @@ class MainMenu: NSMenu {
         let aboutMenuItem = menu.addItem(withTitle: tr("macMenuAbout"),
             action: #selector(AppDelegate.aboutClicked), keyEquivalent: "")
         aboutMenuItem.target = NSApp.delegate
+        menu.addItem(Updater.shared.makeMenuItem())
 
         menu.addItem(NSMenuItem.separator())
 

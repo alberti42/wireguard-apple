@@ -319,6 +319,8 @@
 "macMenuViewLog" = "View Log";
 "macMenuExportTunnels" = "Export Tunnels to Zip…";
 "macMenuAbout" = "About WireGuard";
+"macMenuCheckForUpdates" = "Check for Updates…";
+"macMenuUpdateAvailable (%@)" = "Update to %@ Available…";
 "macMenuQuit" = "Quit WireGuard";
 
 "macMenuHideApp" = "Hide WireGuard";
