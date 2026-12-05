@@ -21,6 +21,9 @@ on:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
       - 'v[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+'
+  # Start by hand for an existing tag: gh workflow run draft-release.yml --ref vX.Y.Z
+  # (the environment "release" accepts only refs that are tags v*).
+  workflow_dispatch:
 
 env:
   APP_ID_MACOS: io.alberti42.wireguard.macos
