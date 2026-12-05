@@ -225,8 +225,30 @@ extension AppDelegate {
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationVersion: appVersionString,
             .version: "",
-            .credits: ""
+            .credits: AppDelegate.aboutCredits()
         ])
+    }
+
+    /* The repository of this fork, and the project it continues. */
+    private static func aboutCredits() -> NSAttributedString {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .paragraphStyle: paragraph
+        ]
+        func link(_ text: String, _ url: String) -> NSAttributedString {
+            var linkAttributes = attributes
+            linkAttributes[.link] = URL(string: url)
+            return NSAttributedString(string: text, attributes: linkAttributes)
+        }
+        let credits = NSMutableAttributedString()
+        credits.append(link("github.com/alberti42/wireguard-apple", "https://github.com/alberti42/wireguard-apple"))
+        credits.append(NSAttributedString(string: "\nA continuation of ", attributes: attributes))
+        credits.append(link("WireGuard for macOS", "https://git.zx2c4.com/wireguard-apple"))
+        credits.append(NSAttributedString(string: ", not affiliated with the WireGuard project.", attributes: attributes))
+        return credits
     }
 }
 

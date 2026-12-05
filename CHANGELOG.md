@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The tunnel's UDP socket follows the routing table. Before sending, the extension asks the kernel which interface the routing table chooses for the endpoint and binds the socket to that interface. A tunnel can then run inside another VPN, for example a WireGuard server that is reachable only through a full-tunnel eduVPN. Without this, macOS sends the packets of a VPN extension through the physical interface, past the other VPN.
 - Releases are signed with Developer ID and notarized, built by GitHub Actions from a tag.
+- The About window links to this repository and names the project it continues.
 - Automatic updates through Sparkle: on its second launch the app asks whether it may check the feed `Releases/appcast.xml` automatically, once a week, and the menu has **Check for Updates…**. Updates are verified with an EdDSA key; after an update the app replaces the system extension.
 - Several tunnels can be active at the same time. Activating a tunnel no longer deactivates the active one, and each tunnel attaches to its own utun device ([#63](https://github.com/WireGuard/wireguard-apple/pull/63), by cremenescu).
 - Split DNS, a per-tunnel option: the tunnel's DNS servers answer only for the tunnel's search domains, so that simultaneous tunnels do not compete for the system resolver ([#63](https://github.com/WireGuard/wireguard-apple/pull/63)).
