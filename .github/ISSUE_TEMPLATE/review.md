@@ -29,13 +29,11 @@ issue afterwards, without the details.
 **What I found**
 <!-- Problems, questions, or "nothing to report". -->
 
-**Where my review is kept**
-<!-- A link to a copy of this review that only you control: e.g. your reply
-     to the release's announcement on Reddit (r/WireGuard), a gist, or a
-     repository of yours, ideally a signed commit (GitHub shows it as "Verified").
-     The owner of this repository can edit issues; GitHub shows each edit with
-     its author and time, but the owner can delete earlier text from the edit
-     history. Your copy shows what you wrote. -->
+**My review**
+<!-- A link to your review in a gist of your own (https://gist.github.com), with
+     the commit you reviewed. The owner of this repository can edit issues, but
+     not your gist, so your gist is the authoritative copy. The README lists the
+     reviews with links to the gists. -->
 
 **The release download**
 <!-- Optional. Did the SHA-256 of WireGuard-Fork.zip match the digest on the
