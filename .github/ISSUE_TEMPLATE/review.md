@@ -7,8 +7,8 @@ labels: review
 
 <!--
 Thank you for reviewing the code. Write your review in a gist of your own,
-starting from docs/review-template.md:
-https://github.com/alberti42/wireguard-apple/blob/main/docs/review-template.md
+starting from the template, which you can copy from
+https://raw.githubusercontent.com/alberti42/wireguard-apple/main/docs/review-template.md
 Your gist is the authoritative copy: the owner of this repository can edit
 issues, but not your gist. The README lists the reviews with links to the gists.
 
