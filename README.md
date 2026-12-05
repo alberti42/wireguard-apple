@@ -38,7 +38,7 @@ The [Verify Published Release](https://github.com/alberti42/wireguard-apple/acti
 
 ## Reviewing the code
 
-Independent reviews of the source let people trust what they download. If you review a release, open an issue with the [Review template](https://github.com/alberti42/wireguard-apple/issues/new?template=review.md) ("Review: …"): which release or commit, what you reviewed, how, and what you found. The checks above tie a download to the commit you reviewed. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) explains, not in a review issue.
+Independent reviews of the source let people trust what they download. If you review a release, open an issue with the [Review template](https://github.com/alberti42/wireguard-apple/issues/new?template=review.md) ("Review: …"): which release or commit, what you reviewed, how, and what you found. The checks above tie a download to the commit you reviewed. Keep the authoritative copy of your review where only you control it, such as a gist or a repository of yours, ideally as a signed commit, and link it in the issue: the owner of this repository can edit issues, so readers should trust your copy. Report a vulnerability privately, as [SECURITY.md](SECURITY.md) explains, not in a review issue.
 
 ## What the fork changes
 

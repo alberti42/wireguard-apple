@@ -15,7 +15,8 @@ issue afterwards, without the details.
 -->
 
 **Release or commit reviewed**
-<!-- The tag, e.g. v2.0.0-beta.4, and its commit, e.g. fdb514e. -->
+<!-- The tag, e.g. v2.0.0-beta.4, and its full commit hash (git rev-parse v2.0.0-beta.4).
+     The commit identifies the source; the release's attestation links the download to it. -->
 
 **What I reviewed**
 <!-- Files, directories or features, e.g. Sources/WireGuardKitGo/routebind_darwin.go,
@@ -27,6 +28,12 @@ issue afterwards, without the details.
 
 **What I found**
 <!-- Problems, questions, or "nothing to report". -->
+
+**Where my review is kept**
+<!-- A link to a copy of this review that only you control, e.g. a gist or a
+     repository of yours, ideally a signed commit (GitHub shows it as "Verified").
+     The owner of this repository can edit issues and delete revisions from their
+     edit history; your copy shows what you wrote. -->
 
 **The release download**
 <!-- Optional. Did the SHA-256 of WireGuard-Fork.zip match the digest on the
