@@ -5,5 +5,55 @@
         <link>https://raw.githubusercontent.com/alberti42/wireguard-apple/main/Releases/appcast.xml</link>
         <description>Updates of WireGuard Fork. .github/workflows/publish-release.yml adds an item for each published release.</description>
         <language>en</language>
+        <item>
+            <title>2.0.0-beta.4</title>
+            <pubDate>Sat, 05 Dec 2026 14:34:44 +0000</pubDate>
+            <sparkle:version>31</sparkle:version>
+            <sparkle:shortVersionString>2.0.0-beta.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/alberti42/wireguard-apple/releases/download/v2.0.0-beta.4/WireGuard-Fork.zip" length="5070921" type="application/octet-stream" sparkle:edSignature="DnopEimZSokncNFDhRMVYpiqZsIAttOeW1OmB3lpPBnYdwm2VkfJy+xnBJ/i1p9KtjciRI+p/1eKtKjAAPuJAg=="/>
+        
+            <description><![CDATA[
+<h3>Added</h3>
+<ul>
+<li>The tunnel's UDP socket follows the routing table. Before sending, the extension asks the kernel which interface the routing table chooses for the endpoint and binds the socket to that interface. A tunnel can then run inside another VPN, for example a WireGuard server that is reachable only through a full-tunnel eduVPN. Without this, macOS sends the packets of a VPN extension through the physical interface, past the other VPN.</li>
+<li>Releases are signed with Developer ID and notarized, built by GitHub Actions from a tag.</li>
+<li>The About window links to this repository and names the project it continues.</li>
+<li>Automatic updates through Sparkle: on its second launch the app asks whether it may check the feed <code>Releases/appcast.xml</code> automatically, once a week, and the menu has <strong>Check for Updates…</strong>. Updates are verified with an EdDSA key; after an update the app replaces the system extension.</li>
+<li>Several tunnels can be active at the same time. Activating a tunnel no longer deactivates the active one, and each tunnel attaches to its own utun device (<a href="https://github.com/WireGuard/wireguard-apple/pull/63">#63</a>, by cremenescu).</li>
+<li>Split DNS, a per-tunnel option: the tunnel's DNS servers answer only for the tunnel's search domains, so that simultaneous tunnels do not compete for the system resolver (<a href="https://github.com/WireGuard/wireguard-apple/pull/63">#63</a>).</li>
+<li>Clicking the Dock icon opens the tunnel window (<a href="https://github.com/WireGuard/wireguard-apple/pull/16">#16</a>, by luckman212).</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>The app is <code>io.alberti42.wireguard.macos</code>, named "WireGuard Fork", and is distributed outside the App Store. It does not see the tunnels of the App Store's WireGuard: import them again.</li>
+<li>The network extension is a system extension, which Apple requires for a VPN distributed outside the App Store. The app installs it at launch; allow it once in System Settings → General → Login Items & Extensions → Network Extensions. macOS installs it only from an app in /Applications.</li>
+<li>The extension runs as root and cannot read the login keychain. The app keeps each configuration in the keychain as before and passes it to the extension when it starts the tunnel. The extension keeps a copy, readable only by root, for starts that do not come from the app.</li>
+<li>The extension writes its log to /Library/Logs/io.alberti42.wireguard.macos/. The log window shows it together with the app's log, and Save writes both.</li>
+<li>The menu lists up to 30 tunnels before it moves them to a submenu, instead of 10 (<a href="https://github.com/WireGuard/wireguard-apple/pull/62">#62</a>, by kyranjamie).</li>
+<li>The menu shows the first 3 allowed IPs of a tunnel, so that it does not grow wide (<a href="https://github.com/WireGuard/wireguard-apple/pull/20">#20</a>, by rickythefox).</li>
+<li>Italian strings updated (<a href="https://github.com/WireGuard/wireguard-apple/pull/45">#45</a>, by eshiol); Russian typos fixed (<a href="https://github.com/WireGuard/wireguard-apple/pull/5">#5</a>, by r3code).</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>After a network change, the peer's endpoint is resolved again, instead of staying pinned to an address of the previous network (<a href="https://github.com/WireGuard/wireguard-apple/pull/63">#63</a>).</li>
+<li>Opening the editor of a tunnel whose configuration cannot be read no longer crashes the app (<a href="https://github.com/WireGuard/wireguard-apple/pull/63">#63</a>).</li>
+<li>An alert shown without a window brings the app to the front (<a href="https://github.com/WireGuard/wireguard-apple/pull/63">#63</a>).</li>
+<li>Deactivating a tunnel that is restarting no longer starts it again (<a href="https://github.com/WireGuard/wireguard-apple/pull/63">#63</a>).</li>
+<li>The app no longer forgets tunnels when macOS returns an error while it reloads them, which happened after OS upgrades (<a href="https://github.com/WireGuard/wireguard-apple/pull/53">#53</a>, by gtalusan).</li>
+<li>The private key is generated outside <code>assert</code>, so that a build defining <code>NDEBUG</code> still generates it (<a href="https://github.com/WireGuard/wireguard-apple/pull/55">#55</a>, by robo5ive).</li>
+<li>A tunnel no longer stays connected without carrying traffic after the extension leaked the device of an earlier session: each tunnel takes the utun device of its own session (<a href="https://github.com/WireGuard/wireguard-apple/pull/65">#65</a>, by Stephen Mason, combined with <a href="https://github.com/WireGuard/wireguard-apple/pull/63">#63</a>).</li>
+<li>When the extension fails to start a tunnel's backend, it closes the device instead of leaving it running (<a href="https://github.com/WireGuard/wireguard-apple/pull/15">#15</a>, by Andrea Marchesini).</li>
+<li>The Edit button in the tunnel view shows its right and bottom borders (<a href="https://github.com/WireGuard/wireguard-apple/pull/26">#26</a>, by Sebastian Livoni).</li>
+</ul>
+<h2>Commits since v2.0.0-beta.3</h2>
+<ul>
+<li><a href="https://github.com/alberti42/wireguard-apple/commit/fdb514e">fdb514e</a> macOS: link to the repository in the About window</li>
+<li><a href="https://github.com/alberti42/wireguard-apple/commit/7a2668b">7a2668b</a> Version bump to v2.0.0-beta.4 (build 31)</li>
+<li><a href="https://github.com/alberti42/wireguard-apple/commit/697ebf7">697ebf7</a> Add automatic updates through Sparkle</li>
+</ul>
+<p><strong>Full diff:</strong> https://github.com/alberti42/wireguard-apple/compare/v2.0.0-beta.3...v2.0.0-beta.4</p>
+            ]]></description>
+        </item>
     </channel>
 </rss>
