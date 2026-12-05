@@ -124,6 +124,22 @@ public class WireGuardAdapter {
     /// By the time the backend is started, `setTunnelNetworkSettings` has
     /// already assigned this tunnel's addresses to its utun device, so among
     /// the unclaimed devices prefer the one carrying one of our addresses.
+    /// The descriptor backing this session's `packetFlow`, or nil if it cannot be read.
+    /// It is read through the private properties `socket` and `fileDescriptor`;
+    /// each is checked with `responds(to:)` first, because KVC on a missing key
+    /// raises an Objective-C exception, which would crash the extension. The
+    /// caller uses the value only if it is one of the utun control sockets
+    /// found by `utunFileDescriptors`.
+    private var packetFlowFileDescriptor: Int32? {
+        guard let packetFlow = packetTunnelProvider?.packetFlow,
+              packetFlow.responds(to: NSSelectorFromString("socket")),
+              let socket = packetFlow.value(forKey: "socket") as? NSObject,
+              socket.responds(to: NSSelectorFromString("fileDescriptor")),
+              let fd = (socket.value(forKey: "fileDescriptor") as? NSNumber)?.int32Value,
+              fd >= 0 else { return nil }
+        return fd
+    }
+
     private func claimTunnelFileDescriptor(for tunnelConfiguration: TunnelConfiguration) -> Int32? {
         if let claimedTunnelFileDescriptor = claimedTunnelFileDescriptor {
             return claimedTunnelFileDescriptor
@@ -131,11 +147,20 @@ public class WireGuardAdapter {
         Self.claimedTunnelFileDescriptorsLock.lock()
         defer { Self.claimedTunnelFileDescriptorsLock.unlock() }
         let candidates = utunFileDescriptors.filter { !Self.claimedTunnelFileDescriptors.contains($0) }
-        let matching = candidates.first { fd in
+        // The descriptor of this session's packetFlow is this tunnel's utun
+        // device without ambiguity. It matters in a system extension, whose
+        // process outlives tunnel sessions: a descriptor leaked by an earlier
+        // session stays open, and may carry the same addresses as this one.
+        let ownFileDescriptor = packetFlowFileDescriptor.flatMap { candidates.contains($0) ? $0 : nil }
+        // Otherwise, the device carrying one of this tunnel's addresses; among
+        // several, the highest descriptor, opened last, so not a leaked one.
+        let matching = candidates.last { fd in
             guard let interfaceName = Self.interfaceName(forTunnelFileDescriptor: fd) else { return false }
             return Self.interface(interfaceName, hasAnyAddressOf: tunnelConfiguration.interface.addresses)
         }
-        guard let fileDescriptor = matching ?? candidates.first else { return nil }
+        guard let fileDescriptor = ownFileDescriptor ?? matching ?? candidates.last else { return nil }
+        let source = ownFileDescriptor != nil ? "packetFlow" : (matching != nil ? "address match" : "last utun found")
+        logHandler(.verbose, "Tunnel device: descriptor \(fileDescriptor) from \(source), of \(candidates.count) unclaimed")
         Self.claimedTunnelFileDescriptors.insert(fileDescriptor)
         claimedTunnelFileDescriptor = fileDescriptor
         return fileDescriptor
