@@ -1,0 +1,50 @@
+name: Check
+
+# Runs on every push, to main and to every other branch, and on every pull
+# request into main. Builds the macOS app without signing, as
+# draft-release.yml does, and checks its Info.plist (bin/check_info_plist.sh).
+# It uses no secrets and no environment.
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      # The team ID is public: README.md lists it for verifying a download.
+      - name: Create Developer.xcconfig
+        run: |
+          {
+            echo "DEVELOPMENT_TEAM = 9V3X7C8VCK"
+            echo "APP_ID_IOS = io.alberti42.wireguard.macos.ios"
+            echo "APP_ID_MACOS = io.alberti42.wireguard.macos"
+          } > Sources/WireGuardApp/Config/Developer.xcconfig
+
+      # The Go bridge (Sources/WireGuardKitGo) is built by the Xcode project.
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      - name: Build without signing
+        run: |
+          xcrun xcodebuild \
+            -project WireGuard.xcodeproj \
+            -scheme  WireGuardmacOS \
+            -configuration Release \
+            -derivedDataPath build-dist \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet \
+            build
+
+      - name: Check Info.plist
+        run: bin/check_info_plist.sh build-dist/Build/Products/Release/WireGuard.app
