@@ -6,6 +6,52 @@
         <description>Updates of WireGuard Fork. .github/workflows/publish-release.yml adds an item for each published release.</description>
         <language>en</language>
         <item>
+            <title>2.1.0-beta.1</title>
+            <pubDate>Sun, 06 Dec 2026 09:46:30 +0000</pubDate>
+            <sparkle:version>32</sparkle:version>
+            <sparkle:shortVersionString>2.1.0-beta.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/alberti42/wireguard-apple/releases/download/v2.1.0-beta.1/WireGuard-Fork.zip" length="5088063" type="application/octet-stream" sparkle:edSignature="9d3S6mBYWM9+4Q04zJo1H2kUKu+tZAuzaR9D399tRmme5GxtmYfZo4gg+4WGhr4Ml0M24sgyZP+5XhgRWiqxBQ=="/>
+        
+            <description sparkle:format="markdown"><![CDATA[
+## New since v2.0.0-beta.4
+
+### Added
+
+- Updates through Sparkle from the feed `Releases/appcast.xml`: the menu has **Check for Updates…**, and **Notify on New Updates**, off by default, which makes the app check the feed once a week and tell you when it finds an update. The app installs an update only when you click **Install Update**. Updates are verified with an EdDSA key; after an update the app replaces the system extension.
+- The update window shows, above the release notes, a reminder to review the update before installing it, with links to its commits on GitHub, to the review issue, to its release page, and to "Verifying a download".
+
+### Changed
+
+- The app no longer asks on its second launch whether it may check for updates automatically. Automatic checks are off until you turn on **Notify on New Updates** in the menu; a choice made in that prompt by an earlier beta is kept.
+- The menu shows the first 3 allowed IPs of a tunnel, followed by "…" if there are more, so that it does not grow wide ([#20](https://github.com/WireGuard/wireguard-apple/pull/20), by rickythefox).
+
+## Commits since v2.0.0-beta.4
+
+- [cc7f177](https://github.com/alberti42/wireguard-apple/commit/cc7f177) Version bump to v2.1.0-beta.1 (build 32)
+- [f530a12](https://github.com/alberti42/wireguard-apple/commit/f530a12) docs(readme): screenshot of the update window
+- [3e820d2](https://github.com/alberti42/wireguard-apple/commit/3e820d2) docs(changelog): update reminder
+- [cc216c9](https://github.com/alberti42/wireguard-apple/commit/cc216c9) ci(release): write the appcast's release notes as Markdown
+- [312bdf9](https://github.com/alberti42/wireguard-apple/commit/312bdf9) feat(macos): reminder to review an update before installing it
+- [2e03047](https://github.com/alberti42/wireguard-apple/commit/2e03047) ci: check the built app's Info.plist on every push
+- [3a4ce1d](https://github.com/alberti42/wireguard-apple/commit/3a4ce1d) docs: describe "Notify on New Updates"
+- [66c3493](https://github.com/alberti42/wireguard-apple/commit/66c3493) feat(macos): update checks off by default, with a menu toggle
+- [55da424](https://github.com/alberti42/wireguard-apple/commit/55da424) README: split tunnel and split DNS next to NordVPN or another VPN
+- [9277a5f](https://github.com/alberti42/wireguard-apple/commit/9277a5f) README: compare with other macOS clients
+- [8a5a651](https://github.com/alberti42/wireguard-apple/commit/8a5a651) Show the review template's full raw address
+- [26914d1](https://github.com/alberti42/wireguard-apple/commit/26914d1) Review template to copy into a gist; the issue only links it
+- [b6ff9df](https://github.com/alberti42/wireguard-apple/commit/b6ff9df) Reviews in the reviewer's own gist, listed in the README
+- [bdc7068](https://github.com/alberti42/wireguard-apple/commit/bdc7068) Review template: a reply on Reddit as the reviewer's own copy
+- [6fc8e0e](https://github.com/alberti42/wireguard-apple/commit/6fc8e0e) Review template: full commit hash, and where the reviewer keeps the review
+- [6d55f61](https://github.com/alberti42/wireguard-apple/commit/6d55f61) Add an issue template for independent reviews
+- [8ea2ed8](https://github.com/alberti42/wireguard-apple/commit/8ea2ed8) About window: space below the repository link; copyright of the fork
+- [463fb3f](https://github.com/alberti42/wireguard-apple/commit/463fb3f) macOS: mark more than 3 allowed IPs in the menu with "…"
+- [605fdae](https://github.com/alberti42/wireguard-apple/commit/605fdae) Release v2.0.0-beta.4 (automatic appcast update)
+
+**Full diff:** https://github.com/alberti42/wireguard-apple/compare/v2.0.0-beta.4...v2.1.0-beta.1
+            ]]></description>
+        </item>
+        <item>
             <title>2.0.0-beta.4</title>
             <pubDate>Sat, 05 Dec 2026 14:34:44 +0000</pubDate>
             <sparkle:version>31</sparkle:version>
