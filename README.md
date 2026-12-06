@@ -133,7 +133,7 @@ Version 1.0.16 (27), the official app. With eduVPN connected, the routing table 
 Versions follow [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), and CHANGELOG.md follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
 1. Describe the changes under `[Unreleased]` in CHANGELOG.md.
-2. Run `bin/bump_version.sh v2.0.0-beta.1`. It sets the version and build number in `Sources/WireGuardApp/Config/Version.xcconfig`, commits and tags.
+2. Run `bin/bump_version.sh v2.1.0-beta.1`. It sets the version and build number in `Sources/WireGuardApp/Config/Version.xcconfig`, moves the `[Unreleased]` entries of CHANGELOG.md under a section for the version, commits and tags. The draft release starts with that section.
 3. Push the branch and the tag. `.github/workflows/draft-release.yml` builds the app, signs it with Developer ID (`Scripts/sign-developer-id.sh`), notarizes it and creates a draft release.
 4. Test the draft's ZIP, then publish the draft. `.github/workflows/publish-release.yml` then adds the release to the update feed `Releases/appcast.xml` and commits it to `main`; pull before the next commit.
 
