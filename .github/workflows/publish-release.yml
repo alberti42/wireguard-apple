@@ -128,9 +128,9 @@ jobs:
         run: |
           # The release description (Markdown) as edited in the GitHub draft
           gh release view "$TAG" --json body --jq '.body' > "$RUNNER_TEMP/notes.md"
-          python3 bin/md_to_html.py "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/notes.html"
-          # Adds <description><![CDATA[…]]></description> to the newest <item>
-          python3 bin/inject_appcast_notes.py Releases/appcast.xml "$RUNNER_TEMP/notes.html"
+          # Adds <description sparkle:format="markdown"><![CDATA[…]]></description>
+          # to the newest <item>
+          python3 bin/inject_appcast_notes.py Releases/appcast.xml "$RUNNER_TEMP/notes.md"
 
       - name: Commit and push changes to main
         env:

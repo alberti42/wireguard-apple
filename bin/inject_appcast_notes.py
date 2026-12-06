@@ -1,27 +1,31 @@
 #!/usr/bin/env python3
 """
-inject_appcast_notes.py  APPCAST_PATH  NOTES_HTML_PATH
+inject_appcast_notes.py  APPCAST_PATH  NOTES_MD_PATH
 
-Injects the contents of NOTES_HTML_PATH as a <description><![CDATA[...]]></description>
+Injects the contents of NOTES_MD_PATH as a
+<description sparkle:format="markdown"><![CDATA[...]]></description>
 element into the FIRST <item> in APPCAST_PATH (which is always the newest release).
+The notes stay Markdown: the app puts its update reminder above Markdown notes
+only (Updater.swift).
 """
 
 import sys
 import re
 
 if len(sys.argv) != 3:
-    print(f"Usage: {sys.argv[0]} APPCAST_PATH NOTES_HTML_PATH", file=sys.stderr)
+    print(f"Usage: {sys.argv[0]} APPCAST_PATH NOTES_MD_PATH", file=sys.stderr)
     sys.exit(1)
 
 appcast_path, notes_path = sys.argv[1], sys.argv[2]
 
 with open(notes_path, encoding="utf-8") as f:
-    notes_html = f.read().strip()
+    notes_md = f.read().strip()
 
 with open(appcast_path, encoding="utf-8") as f:
     content = f.read()
 
-desc_tag = "<description><![CDATA[\n" + notes_html + "\n            ]]></description>"
+desc_tag = ('<description sparkle:format="markdown"><![CDATA[\n'
+            + notes_md + "\n            ]]></description>")
 
 item_re = re.compile(r"(<item>.*?)(</item>)", re.DOTALL)
 
@@ -32,8 +36,8 @@ if not first_match:
 
 def inject(m):
     inner = m.group(1)
-    if "<description>" in inner:
-        inner = re.sub(r"<description>.*?</description>", desc_tag, inner, flags=re.DOTALL)
+    if "<description" in inner:
+        inner = re.sub(r"<description\b.*?</description>", desc_tag, inner, flags=re.DOTALL)
     else:
         inner += "\n            " + desc_tag + "\n        "
     return inner + m.group(2)
