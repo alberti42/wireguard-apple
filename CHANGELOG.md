@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The About window links to this repository and names the project it continues.
 - The copyright notice in the About window and in COPYING adds "Copyright © 2026 Andrea Alberti." below WireGuard LLC's, for the changes of this fork; the MIT licence covers both.
 - Updates through Sparkle from the feed `Releases/appcast.xml`: the menu has **Check for Updates…**, and **Notify on New Updates**, off by default, which makes the app check the feed once a week and tell you when it finds an update. The app installs an update only when you click **Install Update**. Updates are verified with an EdDSA key; after an update the app replaces the system extension.
+- The update window shows, above the release notes, a reminder to review the update before installing it, with links to its commits on GitHub, to the review issue, to its release page, and to "Verifying a download".
 - Several tunnels can be active at the same time. Activating a tunnel no longer deactivates the active one, and each tunnel attaches to its own utun device ([#63](https://github.com/WireGuard/wireguard-apple/pull/63), by cremenescu).
 - Split DNS, a per-tunnel option: the tunnel's DNS servers answer only for the tunnel's search domains, so that simultaneous tunnels do not compete for the system resolver ([#63](https://github.com/WireGuard/wireguard-apple/pull/63)).
 - Clicking the Dock icon opens the tunnel window ([#16](https://github.com/WireGuard/wireguard-apple/pull/16), by luckman212).
