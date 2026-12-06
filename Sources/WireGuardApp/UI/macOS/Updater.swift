@@ -6,10 +6,15 @@ import Sparkle
 
 /* Software updates through Sparkle. Info.plist holds the appcast URL
  * (SUFeedURL), the public EdDSA key (SUPublicEDKey) and the interval between
- * automatic checks (SUScheduledCheckInterval, 7 days). The app is sandboxed:
- * Sparkle installs an update through its installer launcher service
- * (SUEnableInstallerLauncherService), which the app reaches through the
- * mach-lookup exceptions in WireGuard.entitlements. After an update the app
+ * automatic checks (SUScheduledCheckInterval, 7 days). Automatic checks are off
+ * until the user turns on "Notify on New Updates" in the menu
+ * (SUEnableAutomaticChecks is NO, so Sparkle does not ask on the second
+ * launch); Sparkle keeps the user's choice in the app's user defaults. When a
+ * check finds an update, Sparkle asks the user before it installs it
+ * (SUAllowsAutomaticUpdates is NO, so Sparkle offers no silent install). The app
+ * is sandboxed: Sparkle installs an update through its installer launcher
+ * service (SUEnableInstallerLauncherService), which the app reaches through
+ * the mach-lookup exceptions in WireGuard.entitlements. After an update the app
  * starts again and asks macOS to replace the system extension
  * (SystemExtensionActivator). */
 class Updater: NSObject, SPUStandardUserDriverDelegate, NSMenuItemValidation {
@@ -43,6 +48,18 @@ class Updater: NSObject, SPUStandardUserDriverDelegate, NSMenuItemValidation {
         return item
     }
 
+    /* The menu item "Notify on New Updates", checked while Sparkle
+     * checks the feed once a week. */
+    func makeAutomaticUpdatesMenuItem() -> NSMenuItem {
+        let item = NSMenuItem(title: tr("macMenuNotifyOnNewUpdates"), action: #selector(toggleAutomaticChecks(_:)), keyEquivalent: "")
+        item.target = self
+        return item
+    }
+
+    @objc func toggleAutomaticChecks(_ sender: Any?) {
+        controller.updater.automaticallyChecksForUpdates.toggle()
+    }
+
     @objc func checkForUpdates(_ sender: Any?) {
         NSApp.activate(ignoringOtherApps: true)
         controller.checkForUpdates(sender)
@@ -51,6 +68,9 @@ class Updater: NSObject, SPUStandardUserDriverDelegate, NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         if menuItem.action == #selector(checkForUpdates(_:)) {
             return controller.updater.canCheckForUpdates
+        }
+        if menuItem.action == #selector(toggleAutomaticChecks(_:)) {
+            menuItem.state = controller.updater.automaticallyChecksForUpdates ? .on : .off
         }
         return true
     }

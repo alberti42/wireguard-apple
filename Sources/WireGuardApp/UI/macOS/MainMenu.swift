@@ -31,6 +31,7 @@ class MainMenu: NSMenu {
             action: #selector(AppDelegate.aboutClicked), keyEquivalent: "")
         aboutMenuItem.target = NSApp.delegate
         menu.addItem(Updater.shared.makeMenuItem())
+        menu.addItem(Updater.shared.makeAutomaticUpdatesMenuItem())
 
         menu.addItem(NSMenuItem.separator())
 
