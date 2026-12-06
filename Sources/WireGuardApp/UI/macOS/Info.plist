@@ -43,6 +43,10 @@ Copyright © 2026 Andrea Alberti.</string>
 	<string>https://raw.githubusercontent.com/alberti42/wireguard-apple/main/Releases/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>ciTNGzA+X0xpQnHJugFNdZLfGcC6m1+nBMb17e68jZs=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<false/>
+	<key>SUAllowsAutomaticUpdates</key>
+	<false/>
 	<key>SUScheduledCheckInterval</key>
 	<integer>604800</integer>
 	<key>SUEnableInstallerLauncherService</key>

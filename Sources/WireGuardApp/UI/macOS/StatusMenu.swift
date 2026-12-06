@@ -150,6 +150,7 @@ class StatusMenu: NSMenu {
         aboutItem.target = NSApp.delegate
         addItem(aboutItem)
         addItem(Updater.shared.makeMenuItem())
+        addItem(Updater.shared.makeAutomaticUpdatesMenuItem())
         let quitItem = NSMenuItem(title: tr("macMenuQuit"), action: #selector(AppDelegate.quit), keyEquivalent: "")
         quitItem.target = NSApp.delegate
         addItem(quitItem)

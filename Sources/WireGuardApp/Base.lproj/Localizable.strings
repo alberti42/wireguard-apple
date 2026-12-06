@@ -321,6 +321,7 @@
 "macMenuAbout" = "About WireGuard";
 "macMenuCheckForUpdates" = "Check for Updates…";
 "macMenuUpdateAvailable (%@)" = "Update to %@ Available…";
+"macMenuNotifyOnNewUpdates" = "Notify on New Updates";
 "macMenuQuit" = "Quit WireGuard";
 
 "macMenuHideApp" = "Hide WireGuard";
