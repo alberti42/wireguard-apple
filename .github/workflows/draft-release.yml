@@ -210,11 +210,9 @@ jobs:
         run: |
           COMMITS=$(git log "${PREV_TAG}..HEAD" --oneline --no-merges \
             | sed "s|^\([0-9a-f]*\) |- [\1](https://github.com/${REPO}/commit/\1) |")
-          # The draft starts with this version's CHANGELOG.md section; a pre-release
-          # uses [Unreleased], where its changes stay until the release.
-          SHORT="${CURR_TAG#v}"
-          if [[ "$SHORT" == *-* ]]; then SECTION=Unreleased; else SECTION="$SHORT"; fi
-          ENTRY=$(python3 bin/changelog.py section "$SECTION" || true)
+          # The draft starts with this version's CHANGELOG.md section, which
+          # bin/bump_version.sh creates for every release, betas included.
+          ENTRY=$(python3 bin/changelog.py section "${CURR_TAG#v}" || true)
           {
             if [[ -n "$ENTRY" ]]; then printf '%s\n\n' "$ENTRY"; fi
             printf '## Commits since %s\n\n' "${PREV_TAG}"

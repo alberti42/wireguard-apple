@@ -3,10 +3,11 @@
 changelog.py — Maintain CHANGELOG.md in the Keep a Changelog 1.1.0 format.
 
 Usage:
-  bin/changelog.py release X.Y.Z [YYYY-MM-DD]   Move the [Unreleased] entries under
-                                                "## [X.Y.Z] - date", open a new empty
-                                                [Unreleased] and update the links.
-  bin/changelog.py section X.Y.Z|Unreleased     Print the body of one section.
+  bin/changelog.py release VERSION [YYYY-MM-DD]  Move the [Unreleased] entries under
+                                                 "## [VERSION] - date", open a new empty
+                                                 [Unreleased] and update the links.
+                                                 VERSION is X.Y.Z or X.Y.Z-beta.N.
+  bin/changelog.py section VERSION|Unreleased    Print the body of one section.
 
 No external dependencies.
 """
@@ -64,8 +65,8 @@ def main():
     text = CHANGELOG.read_text()
     if sys.argv[1] == "release":
         version = sys.argv[2]
-        if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-            sys.exit("Error: release takes a final version X.Y.Z; pre-releases stay under [Unreleased].")
+        if not re.fullmatch(r"\d+\.\d+\.\d+(-beta\.\d+)?", version):
+            sys.exit("Error: release takes a version X.Y.Z or X.Y.Z-beta.N.")
         date = sys.argv[3] if len(sys.argv) > 3 else datetime.date.today().isoformat()
         CHANGELOG.write_text(release(text, version, date))
         print(f"CHANGELOG.md: [Unreleased] moved to [{version}] - {date}.")

@@ -16,9 +16,9 @@
 #      Sources/WireGuardApp/Config/Version.xcconfig. macOS
 #      replaces an installed system extension only with one of another
 #      version, so every release and pre-release gets a new build number.
-#   4. For a release, moves the [Unreleased] entries of CHANGELOG.md under
-#      "## [X.Y.Z] - date" (bin/changelog.py). A pre-release leaves them under
-#      [Unreleased].
+#   4. Moves the [Unreleased] entries of CHANGELOG.md under
+#      "## [X.Y.Z] - date" or "## [X.Y.Z-beta.N] - date" (bin/changelog.py),
+#      so that every release, betas included, has its own section.
 #   5. Commits with "Version bump to vX.Y.Z (build N)".
 #   6. Creates a local git tag vX.Y.Z.
 #
@@ -36,7 +36,6 @@ if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]; then
     exit 1
 fi
 SHORT="${VERSION#v}"   # e.g. "2.0.0" or "2.0.0-beta.1"
-BASE="${SHORT%%-*}"    # e.g. "2.0.0"
 
 if ! git diff --quiet || ! git diff --cached --quiet; then
     echo "Error: working tree is dirty. Commit or stash changes first."
@@ -65,13 +64,11 @@ grep -q "^VERSION_NAME = ${SHORT}$" "$VERSION_XCCONFIG" && grep -q "^VERSION_ID 
     exit 1
 }
 
-if [[ "$SHORT" == "$BASE" ]]; then
-    if ! python3 bin/changelog.py release "$BASE"; then
-        git checkout -- "$VERSION_XCCONFIG"
-        exit 1
-    fi
-    git add CHANGELOG.md
+if ! python3 bin/changelog.py release "$SHORT"; then
+    git checkout -- "$VERSION_XCCONFIG"
+    exit 1
 fi
+git add CHANGELOG.md
 
 git add "$VERSION_XCCONFIG"
 git commit -m "Version bump to ${VERSION} (build ${NEW_BUILD})"
