@@ -101,4 +101,48 @@ class Updater: NSObject, SPUStandardUserDriverDelegate, NSMenuItemValidation {
     func standardUserDriverWillFinishUpdateSession() {
         pendingVersion = nil
     }
+
+    /* Puts a reminder above the release notes, with links to GitHub's list of
+     * the commits between the installed version and the update, to a new gist
+     * and a new review issue (README.md, "Reviewing the code"), to the
+     * update's release page, and to "Verifying a download" in README.md. The text and the links are built in the app, so
+     * the appcast cannot change them. Sparkle calls this only for Markdown or
+     * plain-text notes; publish-release.yml writes them as Markdown. */
+    func standardUserDriverWillShowReleaseNotesText(_ releaseNotes: NSAttributedString, forUpdate update: SUAppcastItem, withBundleDisplayVersion bundleDisplayVersion: String, bundleVersion: String) -> NSAttributedString? {
+        // The font Sparkle uses for the paragraphs of the notes.
+        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        let bold = NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)
+        let repository = "https://github.com/alberti42/wireguard-apple"
+        let commits = URL(string: "\(repository)/compare/v\(bundleDisplayVersion)...v\(update.displayVersionString)")!
+        let release = URL(string: "\(repository)/releases/tag/v\(update.displayVersionString)")!
+        let gist = URL(string: "https://gist.github.com")!
+        let reviewIssue = URL(string: "\(repository)/issues/new?template=review.md")!
+        let verifying = URL(string: "\(repository)#verifying-a-download")!
+
+        let text = NSMutableAttributedString()
+        func append(_ string: String, font: NSFont = font, link: URL? = nil) {
+            var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.textColor]
+            if let link = link {
+                attributes[.link] = link
+                attributes[.foregroundColor] = nil
+            }
+            text.append(NSAttributedString(string: string, attributes: attributes))
+        }
+        append(tr("macUpdateReminderTitle") + " ", font: bold)
+        append(tr("macUpdateReminderReview") + " ")
+        append(tr("macUpdateReminderCommitsLink"), link: commits)
+        append(". " + tr("macUpdateReminderCommitTitles") + "\n\n")
+        append(tr("macUpdateReminderShare") + " ")
+        append(tr("macUpdateReminderGistLink"), link: gist)
+        append(" " + tr("macUpdateReminderShareAnd") + " ")
+        append(tr("macUpdateReminderIssueLink"), link: reviewIssue)
+        append(". " + tr("macUpdateReminderThanks") + "\n\n")
+        append(tr("macUpdateReminderManual") + " ")
+        append(tr("macUpdateReminderReleaseLink"), link: release)
+        append(". " + tr("macUpdateReminderVerify") + " ")
+        append(tr("macUpdateReminderVerifyLink"), link: verifying)
+        append(".\n\n")
+        text.append(releaseNotes)
+        return text
+    }
 }

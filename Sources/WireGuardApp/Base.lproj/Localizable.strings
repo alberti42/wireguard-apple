@@ -322,6 +322,19 @@
 "macMenuCheckForUpdates" = "Check for Updates…";
 "macMenuUpdateAvailable (%@)" = "Update to %@ Available…";
 "macMenuNotifyOnNewUpdates" = "Notify on New Updates";
+"macUpdateReminderTitle" = "Before you install, take your time.";
+"macUpdateReminderReview" = "Review the changes yourself, or ask an AI agent to review them for security:";
+"macUpdateReminderCommitsLink" = "every commit in this update, on GitHub";
+"macUpdateReminderCommitTitles" = "Commit titles follow Conventional Commits: feat and fix change the code, docs only the documentation.";
+"macUpdateReminderShare" = "If you review this update, yourself or with an AI agent, other users can benefit from it: write your review in a";
+"macUpdateReminderGistLink" = "gist of your own";
+"macUpdateReminderShareAnd" = "and link it in a";
+"macUpdateReminderIssueLink" = "review issue";
+"macUpdateReminderThanks" = "Thank you!";
+"macUpdateReminderManual" = "To install from GitHub instead, click Remind Me Later, quit the app, and download it from the";
+"macUpdateReminderReleaseLink" = "release page";
+"macUpdateReminderVerify" = "With gh, you can check that the app you downloaded is the one built from this repository's source:";
+"macUpdateReminderVerifyLink" = "Verifying a download";
 "macMenuQuit" = "Quit WireGuard";
 
 "macMenuHideApp" = "Hide WireGuard";
