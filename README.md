@@ -8,7 +8,7 @@ This is a fork of [WireGuard for iOS and macOS](https://git.zx2c4.com/wireguard-
 
 All releases are betas (`vX.Y.Z-beta.N`) while the name of the project is not defined yet. The name may change before the first release. The betas are published as normal GitHub releases, so the newest one is shown as "Latest".
 
-On its second launch, the app asks whether it may check for updates automatically; if you agree, it checks once a week. **Check for Updates…** in its menu checks at any time. It verifies every update with the EdDSA key built into the app before installing it, and then asks macOS to replace the system extension.
+**Check for Updates…** in the app's menu checks at once. **Notify on New Updates**, off by default, makes the app check once a week and tell you when it finds an update. The app installs an update only when you click **Install Update**. It verifies every update with the EdDSA key built into the app before installing it, and then asks macOS to replace the system extension.
 
 Download the ZIP from the [releases](https://github.com/alberti42/wireguard-apple/releases), unpack it and move `WireGuard Fork.app` to /Applications. The app is signed with Developer ID and notarized.
 

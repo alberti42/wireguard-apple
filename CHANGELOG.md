@@ -12,13 +12,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Releases are signed with Developer ID and notarized, built by GitHub Actions from a tag.
 - The About window links to this repository and names the project it continues.
 - The copyright notice in the About window and in COPYING adds "Copyright © 2026 Andrea Alberti." below WireGuard LLC's, for the changes of this fork; the MIT licence covers both.
-- Automatic updates through Sparkle: on its second launch the app asks whether it may check the feed `Releases/appcast.xml` automatically, once a week, and the menu has **Check for Updates…**. Updates are verified with an EdDSA key; after an update the app replaces the system extension.
+- Updates through Sparkle from the feed `Releases/appcast.xml`: the menu has **Check for Updates…**, and **Notify on New Updates**, off by default, which makes the app check the feed once a week and tell you when it finds an update. The app installs an update only when you click **Install Update**. Updates are verified with an EdDSA key; after an update the app replaces the system extension.
 - Several tunnels can be active at the same time. Activating a tunnel no longer deactivates the active one, and each tunnel attaches to its own utun device ([#63](https://github.com/WireGuard/wireguard-apple/pull/63), by cremenescu).
 - Split DNS, a per-tunnel option: the tunnel's DNS servers answer only for the tunnel's search domains, so that simultaneous tunnels do not compete for the system resolver ([#63](https://github.com/WireGuard/wireguard-apple/pull/63)).
 - Clicking the Dock icon opens the tunnel window ([#16](https://github.com/WireGuard/wireguard-apple/pull/16), by luckman212).
 
 ### Changed
 
+- The app no longer asks on its second launch whether it may check for updates automatically. Automatic checks are off until you turn on **Notify on New Updates** in the menu; a choice made in that prompt by an earlier beta is kept.
 - The app is `io.alberti42.wireguard.macos`, named "WireGuard Fork", and is distributed outside the App Store. It does not see the tunnels of the App Store's WireGuard: import them again.
 - The network extension is a system extension, which Apple requires for a VPN distributed outside the App Store. The app installs it at launch; allow it once in System Settings → General → Login Items & Extensions → Network Extensions. macOS installs it only from an app in /Applications.
 - The extension runs as root and cannot read the login keychain. The app keeps each configuration in the keychain as before and passes it to the extension when it starts the tunnel. The extension keeps a copy, readable only by root, for starts that do not come from the app.
