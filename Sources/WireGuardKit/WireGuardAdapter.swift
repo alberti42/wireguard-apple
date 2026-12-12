@@ -157,7 +157,9 @@ public class WireGuardAdapter {
         // device: the adapter that made them never released them, and the
         // descriptor was closed, or now belongs to another socket.
         Self.claimedTunnelDevices = Self.claimedTunnelDevices.filter { interfaceName, fd in
-            Self.interfaceName(forTunnelFileDescriptor: fd) == interfaceName
+            if Self.interfaceName(forTunnelFileDescriptor: fd) == interfaceName { return true }
+            logHandler(.verbose, "Tunnel device: dropped stale claim \(interfaceName) (descriptor \(fd))")
+            return false
         }
         // Every utun descriptor of the process with its interface name. Several
         // descriptors can name one device: wireguard-go runs on a dup of the
@@ -238,6 +240,12 @@ public class WireGuardAdapter {
             }
         }
         return false
+    }
+
+    /// Seconds elapsed since the given time, with one decimal.
+    private class func secondsSince(_ start: DispatchTime) -> String {
+        let nanoseconds = DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds
+        return String(format: "%.1f", Double(nanoseconds) / 1e9)
     }
 
     /// Returns a WireGuard version.
@@ -373,10 +381,17 @@ public class WireGuardAdapter {
     /// Stop the tunnel.
     /// - Parameter completionHandler: completion handler.
     public func stop(completionHandler: @escaping (WireGuardAdapterError?) -> Void) {
+        // The log says how long stop() waits for the work queue and for
+        // wgTurnOff: macOS gives the extension 20 seconds to stop a tunnel.
+        let calledAt = DispatchTime.now()
+        logHandler(.verbose, "Adapter stop: called")
         workQueue.async {
+            self.logHandler(.verbose, "Adapter stop: running on the work queue after \(Self.secondsSince(calledAt)) s")
             switch self.state {
             case .started(let handle, _):
+                let turnOffAt = DispatchTime.now()
                 wgTurnOff(handle)
+                self.logHandler(.verbose, "Adapter stop: wgTurnOff returned after \(Self.secondsSince(turnOffAt)) s")
 
             case .temporaryShutdown:
                 break
@@ -604,7 +619,10 @@ public class WireGuardAdapter {
             guard let self = self else { return }
             guard case .started(let handle, let settingsGenerator) = self.state else { return }
 
+            // The resolution blocks the work queue, and with it stop().
+            let resolveAt = DispatchTime.now()
             let (wgConfig, resolutionResults) = settingsGenerator.endpointUapiConfigurationAfterNetworkChange()
+            self.logHandler(.verbose, "Endpoint reset: resolution took \(Self.secondsSince(resolveAt)) s")
             self.logEndpointResolutionResults(resolutionResults)
 
             guard !wgConfig.isEmpty else { return }

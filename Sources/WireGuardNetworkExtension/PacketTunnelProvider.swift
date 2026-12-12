@@ -48,6 +48,13 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         }
     }()
 
+    #if os(macOS)
+    // A provider that is never deallocated keeps its utun device open.
+    deinit {
+        wg_log(.info, staticMessage: "Packet tunnel provider deallocated")
+    }
+    #endif
+
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
         let activationAttemptId = options?["activationAttemptId"] as? String
         #if os(macOS)
